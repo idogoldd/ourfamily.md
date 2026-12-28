@@ -45,6 +45,12 @@ const hebrew: Record<string, string> = {
   "Center on an ancestor to see earlier generations.":
     "בחרו אדם והתחילו ממנו מניפה חדשה כדי לראות דורות נוספים.",
   Timeline: "ציר זמן",
+  Graph: "גרף",
+  Connections: "קשרים",
+  "Search for a person": "חיפוש אדם",
+  "Every person, and every link between them.": "כל אדם, וכל קשר ביניהם.",
+  links: "קשרים",
+  "Fit the whole family": "התאמת כל המשפחה למסך",
   Globe: "מפה",
   Sources: "מקורות",
   organization: "ארגון",

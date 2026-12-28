@@ -1796,3 +1796,53 @@ body:lang(he) {
   color: var(--faded);
   pointer-events: none;
 }
+
+/* Connections: the family as nodes and links. */
+.graph {
+  display: grid;
+  grid-template-columns: 1fr minmax(260px, 320px);
+  height: 100%;
+  min-height: 0;
+}
+.graph .surface {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.graph .surface:active {
+  cursor: grabbing;
+}
+.graph canvas {
+  display: block;
+}
+.graph .index {
+  border-inline-start: 1px solid var(--thin);
+  overflow-y: auto;
+  min-height: 0;
+}
+.graph .indexHead {
+  padding: 18px 20px 6px;
+}
+.graph .indexHead h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+.graph .indexHead .muted {
+  color: var(--faded);
+  font-size: 0.86rem;
+  margin: 2px 0 8px;
+}
+.graph .find {
+  padding-inline: 20px;
+}
+@media (max-width: 820px) {
+  .graph {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(320px, 55%) 1fr;
+  }
+  .graph .index {
+    border-inline-start: 0;
+    border-top: 1px solid var(--thin);
+  }
+}
