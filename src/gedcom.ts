@@ -22,6 +22,13 @@ function date(original: string): Entry["when"] {
           : "on";
   return { original, normalized: { kind, date } };
 }
+// Born and died are the short fields the tree and profiles display.
+function shown(original?: string | null) {
+  if (!original) return;
+  const n = date(original)?.normalized;
+  if (!n || !("date" in n)) return original;
+  return (n.kind === "on" ? "" : n.kind + " ") + n.date;
+}
 const kinds: Record<string, string> = {
   BIRT: "birth",
   DEAT: "death",
@@ -51,6 +58,10 @@ export function importGedcom(bytes: Uint8Array) {
     const c = n.children.find((c) => c.tag === tag);
     return c ? take(c).value : null;
   }
+  const dated = (n: TreeNode, tag: string) =>
+    n.children
+      .find((c) => c.tag === tag)
+      ?.children.find((c) => c.tag === "DATE")?.value;
   const header = select(root, "HEAD")[0];
   check(
     header && select(root, "TRLR").length === 1,
@@ -157,6 +168,8 @@ export function importGedcom(bytes: Uint8Array) {
       id,
       name: names[0]?.value.replaceAll("/", "").trim() || n.pointer,
       names,
+      born: shown(dated(n, "BIRT")),
+      died: shown(dated(n, "DEAT")),
       life: "unknown",
       status: "reported",
       sources: refs(n),

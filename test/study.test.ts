@@ -144,6 +144,15 @@ for (const version of ["5.5.1", "7.0"])
       assert.equal(project(g).people.length, 0);
     },
   );
+test("GEDCOM birth and death dates reach the person's display fields", () => {
+  const file = Buffer.from(
+    "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Rosa /Marin/\n1 BIRT\n2 DATE 17 MAY 1921\n1 DEAT Y\n2 DATE BEF 1990\n0 @I2@ INDI\n1 NAME Luca /Marin/\n1 BIRT\n2 DATE ABT 1890\n1 DEAT\n2 DATE winter 1950\n0 @I3@ INDI\n1 NAME Ada /Marin/\n1 BIRT\n2 PLAC Trieste\n0 TRLR\n",
+  );
+  const [rosa, luca, ada] = importGedcom(file).graph.people;
+  assert.deepEqual([rosa.born, rosa.died], ["1921-05-17", "before 1990"]);
+  assert.deepEqual([luca.born, luca.died], ["about 1890", "winter 1950"]);
+  assert.deepEqual([ada.born, ada.died], [undefined, undefined]);
+});
 test("10,000 people are addressable with paged traversal and historical names", () => {
   const people = Array.from({ length: 10000 }, (_, i) => ({
     id: "p" + i,
