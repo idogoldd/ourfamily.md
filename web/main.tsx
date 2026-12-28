@@ -32,7 +32,10 @@ import "./style.css";
 import "./sources.css";
 import "./reader.css";
 const Globe = lazy(() => import("./globe").then((m) => ({ default: m.Globe })));
-const views = ["Tree", "Timeline", "Globe", "Sources"];
+const Graph = lazy(() =>
+  import("./graph").then((m) => ({ default: m.Graph })),
+);
+const views = ["Tree", "Timeline", "Graph", "Globe", "Sources"];
 const staticPage = document.querySelector<HTMLMetaElement>(
   'meta[name="family-static"]',
 );
@@ -412,6 +415,10 @@ function Explorer({
           />
         ) : view === "Timeline" ? (
           <Timeline {...ctx} />
+        ) : view === "Graph" ? (
+          <Suspense fallback={<Loading view="Graph" />}>
+            <Graph {...ctx} />
+          </Suspense>
         ) : view === "Sources" ? (
           <Sources {...ctx} onRows={setShelf} />
         ) : (
