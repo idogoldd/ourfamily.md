@@ -25,6 +25,7 @@ import {
 } from "./files.ts";
 import { answer, chatInput } from "./chat.ts";
 import { key } from "./study.ts";
+import { relevant } from "./translate.ts";
 export const proposal = z.strictObject({
   name: z.string().trim().min(1).max(90),
   text: z.string().trim().min(1).max(6000),
@@ -80,6 +81,7 @@ export function application(
   const ready = () => {
     if (sample)
       return {
+        translations: {},
         graph: {
           ...sample,
           study: { organizations: sample.study?.organizations },
@@ -114,7 +116,13 @@ export function application(
           Object.hasOwn(types, extname(a.files.get(m.id)!).toLowerCase()),
       )
       .map((m) => m.id);
-    return { graph: display, attached, files: a.files, config: a.config };
+    return {
+      graph: display,
+      translations: relevant(display, a.translations),
+      attached,
+      files: a.files,
+      config: a.config,
+    };
   };
   const release = hosted ? ready() : undefined;
   if (release)
@@ -185,8 +193,16 @@ export function application(
     return c.json({ ok: true });
   });
   app.get("/api/tree", (c) => {
-    const { graph, config, attached } = current();
-    return c.json({ graph, site: config.site, attached, mode, ai, web });
+    const { graph, translations, config, attached } = current();
+    return c.json({
+      graph,
+      translations,
+      site: config.site,
+      attached,
+      mode,
+      ai,
+      web,
+    });
   });
   app.get("/api/file/:id", async (c) => {
     const { attached, files } = current(),

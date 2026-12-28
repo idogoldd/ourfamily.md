@@ -99,6 +99,7 @@ Only `download` contacts GitHub. It fetches a fixed revision, verifies its check
 | people, relationships | One JSON file per person or direct connection |
 | events, places | Shared events, conflicting dates, local names and migration routes |
 | sources, media, documents, notes | Citations, file descriptions, original bytes and family accounts |
+| translations | Optional wording of names and accounts in the other website language |
 | research | Questions, searches, readings, claims, tasks, organizations and external IDs |
 | AGENTS.md, CLAUDE.md, guides, schema | Agent instructions, research methods, field definitions and a fictional example |
 
@@ -106,7 +107,15 @@ For an event with two participants, both profiles and the timeline use the same 
 
 ### Website language
 
-Set `site.language` in the archive’s `family.json` to `"he"` for Hebrew (right to left), `"en"` for English (left to right), or `"auto"` for the default. Automatic mode follows the archive title. Before the title is available, it follows the browser language. Visitors can switch in the header, including on the password screen. Their choice takes priority and is saved in that browser for this site. Family names, accounts and documents stay in their original languages.
+Set `site.language` in the archive’s `family.json` to `"he"` for Hebrew (right to left), `"en"` for English (left to right), or `"auto"` for the default. Automatic mode follows the archive title. Before the title is available, it follows the browser language. Visitors can switch in the header, including on the password screen. Their choice takes priority and is saved in that browser for this site. Family names, accounts and documents stay in their original languages unless the archive translates them.
+
+To translate records, add `translations/en.json` or `translations/he.json`. Each entry maps the exact original wording to its translation:
+
+```json
+{ "strings": { "רוזה מרין": "Rosa Marin", "סבתא של אדה.": "Ada’s grandmother." } }
+```
+
+Visitors see it when they choose that language. Anything without an entry stays in the original. The records themselves do not change. See the [format](FORMAT.md#translations) for details.
 
 ### Useful commands
 

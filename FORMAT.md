@@ -70,6 +70,18 @@ A derived image can name its immediate parent. Pages are one-based scan position
 
 Keep the file in `documents/entry/entry.jpg`. Use `npm run validate -- family --seal` after adding files to record missing SHA-256 hashes in media JSON. Plain validation is read-only. Changed bytes fail both checks. A new derivative gets its own ID and hash. Building an edition automatically hashes its copies. Hidden originals and their pointers stay out of the edition.
 
+### Translations
+
+An optional `translations/<language>.json` holds the archive's own wording in `en` or `he`. `strings` maps each exact original to its translation. The site looks up a whole field first, then each of its lines. This lets long notes be translated line by line and shared phrases be written once.
+
+```json
+{ "strings": { "רוזה מרין": "Rosa Marin" } }
+```
+
+Records remain the source of truth. Changing the original wording leaves its old translation unmatched, so the site shows the new original rather than outdated text. Names, summaries, notes, dates, captions, places and citations can be translated. IDs, URLs, filenames, event kinds and statuses are not. The original name of a person or place stays on the profile and in search. A transcription is never replaced. Its translation appears beside it unless the media record already has one.
+
+A translation is released with the published text it matches. Editions, hosted sites and static websites omit entries that match no published text. Review translations along with the records. Snapshots made with `export` omit them.
+
 ## What the next researcher needs
 
 | Research collection | Purpose |

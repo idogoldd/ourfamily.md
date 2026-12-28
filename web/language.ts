@@ -1,4 +1,4 @@
-// The archive content stays in its original languages. Only UI strings are translated.
+// Interface strings only. The archive can translate its own records in translations/.
 const hebrew: Record<string, string> = {
   "Add a citation in sources/ or a file record in media/ with its original in documents/.":
     "הוסיפו הפניה לתיקיית המקורות או קובץ עם פרטי התיעוד שלו.",
