@@ -28,6 +28,12 @@ import {
   type Graph,
 } from "./graph.ts";
 import { studyGroups, studySchemas, key } from "./study.ts";
+import {
+  languages,
+  relevant,
+  translation,
+  type Translations,
+} from "./translate.ts";
 
 export const home = fileURLToPath(new URL("..", import.meta.url));
 const views = z.enum(["Tree", "Timeline", "Globe", "Sources"]);
@@ -100,6 +106,35 @@ export const types: Record<string, string> = {
   ".m4a": "audio/mp4",
   ".mp4": "audio/mp4",
 };
+function loadTranslations(root: string) {
+  const out: Translations = {};
+  const path = join(root, "translations");
+  if (!existsSync(path)) return out;
+  for (const file of readdirSync(directory(path)).sort()) {
+    if (file.startsWith(".")) continue;
+    const language = languages.find((l) => file === l + ".json");
+    check(
+      language,
+      "Name translation files " +
+        languages.map((l) => l + ".json").join(" or ") +
+        " (found " +
+        file +
+        ")",
+    );
+    const r = translation.safeParse(json(join(path, file)));
+    if (!r.success)
+      throw Error(
+        "translations/" +
+          file +
+          " " +
+          r.error.issues
+            .map((i) => i.path.join(".") + " " + i.message)
+            .join(", "),
+      );
+    out[language] = r.data.strings;
+  }
+  return out;
+}
 export function load(root: string) {
   directory(root);
   const config = settings.parse(json(join(root, "family.json")));
@@ -172,6 +207,7 @@ export function load(root: string) {
   return {
     config,
     graph,
+    translations: loadTranslations(root),
     files,
     missing: graph.media.filter((m) => !files.has(m.id)).map((m) => m.id),
   };
@@ -307,6 +343,11 @@ export function create(
     }
   }
   mkdirSync(join(tmp, "documents"));
+  if (source)
+    for (const [language, strings] of Object.entries(
+      relevant(g, source.translations),
+    ))
+      write(join(tmp, "translations", language + ".json"), { strings });
   if (options.fictional)
     for (const m of g.media) {
       const dir = join(tmp, "documents", m.id);

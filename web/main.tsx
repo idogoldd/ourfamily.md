@@ -24,6 +24,7 @@ import {
   type Selection,
 } from "./common";
 import type { Graph } from "../src/graph";
+import { translate, type Translations } from "../src/translate";
 import { Tree } from "./tree";
 import { Timeline, Find, Detail } from "./history";
 import { Sources } from "./sources";
@@ -39,6 +40,7 @@ const staticPage = document.querySelector<HTMLMetaElement>(
 const siteRoot = new URL("./", document.baseURI);
 type Data = {
   graph: Graph;
+  translations?: Translations;
   attached: string[];
   mode: "serve" | "host" | "demo" | "static";
   site: {
@@ -109,7 +111,15 @@ function App() {
       })
       .catch((e) => err(e.message));
   }, []);
-  if (data) return <Explorer data={data} language={language} />;
+  const strings = data?.translations?.[isHebrew() ? "he" : "en"];
+  const shown = useMemo(
+    () =>
+      data && strings
+        ? { ...data, graph: translate(data.graph, strings) }
+        : data,
+    [data, strings],
+  );
+  if (shown) return <Explorer data={shown} language={language} />;
   const route = location.hash.slice(1).split("/")[0];
   if (!error)
     return <Loading header view={views.includes(route) ? route : "Tree"} />;
@@ -238,6 +248,8 @@ function Explorer({
   };
   useEffect(() => {
     document.title = g.title;
+  }, [g.title]);
+  useEffect(() => {
     const hash = () => update(read());
     window.addEventListener("hashchange", hash);
     return () => window.removeEventListener("hashchange", hash);
