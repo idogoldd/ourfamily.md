@@ -48,19 +48,20 @@ import {
   BookOpen,
 } from "lucide-react";
 import {
-  Face,
   about,
+  CopyText,
   dates,
+  emphasis,
+  Face,
   file,
   label,
   ordered,
+  Props,
   relative,
   rtl,
-  Props,
   Selection,
   tentative,
   when,
-  CopyText,
 } from "./common";
 import type { Entry, Graph, Media } from "../src/graph";
 export function Find({ g, pick, portraits }: Props) {
@@ -287,7 +288,7 @@ function EventList({
                   ))}
                 </small>
               )}
-              <p dir="auto">{text}</p>
+              <p dir="auto">{emphasis(text)}</p>
               {!shared && (
                 <Provenance
                   ctx={ctx}
@@ -419,7 +420,7 @@ function Notes({ notes, ctx }: { notes: Graph["notes"]; ctx: Props }) {
         >
           {entries.map((n) => (
             <article className="familyNote" key={n.id}>
-              <p dir="auto">{n.text}</p>
+              <p dir="auto">{emphasis(n.text)}</p>
               <Provenance
                 ctx={ctx}
                 status={n.status}
@@ -737,7 +738,7 @@ export function Detail({
                 <bdi key={i}>{v}</bdi>
               ))}
             </div>
-            {o.note && <p dir="auto">{o.note}</p>}
+            {o.note && <p dir="auto">{emphasis(o.note)}</p>}
             {o.places?.map((place) => (
               <button
                 key={place}
@@ -870,7 +871,7 @@ export function Detail({
             </div>
             {p.summary && (
               <p className="biography" dir="auto">
-                {p.summary}
+                {emphasis(p.summary)}
               </p>
             )}
           </section>
@@ -896,7 +897,7 @@ export function Detail({
           )}
           {p.question && (
             <Section title={ui("Still unknown")}>
-              <p dir="auto">{p.question}</p>
+              <p dir="auto">{emphasis(p.question)}</p>
             </Section>
           )}
           <Notes notes={notes} ctx={ctx} />
@@ -988,7 +989,7 @@ export function Detail({
             </div>
             {timing.note && <small dir="auto">{timing.note}</small>}
             <People ids={e.people} ctx={ctx} event={e} />
-            <p dir="auto">{e.text}</p>
+            <p dir="auto">{emphasis(e.text)}</p>
             {e.locations?.map((l, i) => (
               <button
                 type="button"
@@ -1012,7 +1013,7 @@ export function Detail({
                 key={i}
                 title={g.people.find((p) => p.id === a.person)!.name}
               >
-                <p dir="auto">{a.text}</p>
+                <p dir="auto">{emphasis(a.text)}</p>
                 <Provenance status={a.status} refs={a.sources} ctx={ctx} />
               </Section>
             ))}
@@ -1054,7 +1055,7 @@ export function Detail({
                   ))}
                 </dl>
               )}
-              {citation && <p dir="auto">{citation}</p>}
+              {citation && <p dir="auto">{emphasis(citation)}</p>}
               {s.url && (
                 <a
                   href={s.url}
@@ -1174,12 +1175,12 @@ export function Detail({
         )}
         {m.transcription && (
           <Section title={ui("Transcription")}>
-            <p dir="auto">{m.transcription}</p>
+            <p dir="auto">{emphasis(m.transcription)}</p>
           </Section>
         )}
         {m.translation && (
           <Section title={ui("Translation")}>
-            <p dir="auto">{m.translation}</p>
+            <p dir="auto">{emphasis(m.translation)}</p>
           </Section>
         )}
         <Provenance
