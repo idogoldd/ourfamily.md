@@ -75,6 +75,31 @@ export const label = (r: Graph["relationships"][number], id: string) =>
           ? "Niece or nephew"
           : "Aunt or uncle"
         : r.kind;
+// Records are written by hand in ordinary files, and researchers mark the
+// finding inside a paragraph of reasoning the way they would anywhere else.
+// Render that emphasis instead of showing the asterisks. Bold and italic
+// only, built as elements rather than markup, so nothing in an archive can
+// inject HTML. Text without emphasis is returned unchanged.
+export function emphasis(text: string) {
+  const pattern = /\*\*(?=\S)([^\n]*?\S)\*\*|\*(?=\S)([^*\n]*?\S)\*/g;
+  const parts: (string | React.ReactElement)[] = [];
+  let last = 0;
+  let found: RegExpExecArray | null;
+  while ((found = pattern.exec(text))) {
+    if (found.index > last) parts.push(text.slice(last, found.index));
+    parts.push(
+      found[1] === undefined ? (
+        <em key={parts.length}>{found[2]}</em>
+      ) : (
+        <strong key={parts.length}>{found[1]}</strong>
+      ),
+    );
+    last = found.index + found[0].length;
+  }
+  if (!parts.length) return text;
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
 export const tentative = (r: { status?: string }) =>
   r.status === "possible" || r.status === "disputed";
 export function Brand() {
