@@ -76,7 +76,9 @@ export const label = (r: Graph["relationships"][number], id: string) =>
           : "Aunt or uncle"
         : r.kind;
 export const tentative = (r: { status?: string }) =>
-  r.status === "possible" || r.status === "disputed";
+  r.status === "likely" ||
+  r.status === "possible" ||
+  r.status === "disputed";
 export function Brand() {
   return (
     <a href="/" className="brand" aria-label={ui("Homepage")}>
