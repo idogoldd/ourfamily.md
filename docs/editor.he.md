@@ -13,7 +13,7 @@
 להתנסות ראשונה, התקינו את Git ואת [Node.js 24](https://nodejs.org/). הריצו את הפקודות הבאות בתיקייה חדשה. הדוגמה כוללת 11 דמויות בדיוניות.
 
 ```sh
-git clone https://github.com/tzachyr/ourfamily.md.git
+git clone https://github.com/idogoldd/ourfamily.md.git
 cd ourfamily.md
 npm ci
 npm run init -- ../practice --example

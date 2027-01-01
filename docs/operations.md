@@ -16,10 +16,10 @@ Keep private inputs, downloads and backups outside the public software repositor
 
 ## Install the software
 
-Use Git and Node.js 24 with npm. Internet access is needed for the initial clone and dependency installation. If you have this fork already, open its directory and start with `npm ci`.
+Use Git and Node.js 24 with npm. Internet access is needed for the initial clone and dependency installation. If you already have a local copy of the repository, open its directory and start with `npm ci`.
 
 ```sh
-git clone https://github.com/tzachyr/ourfamily.md.git
+git clone https://github.com/idogoldd/ourfamily.md.git
 cd ourfamily.md
 node --version
 npm ci
@@ -130,7 +130,7 @@ Use the [sharing guide](sharing.md) to host an edition or [review website sugges
 
 | Symptom | Check |
 | --- | --- |
-| `Missing script: editor` | Run `git remote -v` and `npm run` from the software directory. Check that you have the fork with the portable editor. |
+| `Missing script: editor` | Run `git remote -v` and `npm run` from the software directory. Check that your version includes the portable editor. |
 | `EEXIST` or destination already exists | Choose another output name or folder. Keep the existing copy until you have checked the new one. |
 | Empty tree or no editor button | Validate the archive and add a person. Open the private preview. The demo and published views omit editing. |
 | A downloaded file opens as text or buttons are missing | Save the complete HTML attachment locally and open it in a browser. Check whether it is a read-only export. |
@@ -142,7 +142,7 @@ Use the [sharing guide](sharing.md) to host an edition or [review website sugges
 
 ## Update and test the software
 
-Check `git status -sb` and `git remote -v` first. On a clean branch tracking the intended fork, update with a fast-forward and rebuild. If Git reports local changes or divergence, preserve the work and review it before proceeding.
+Check `git status -sb` and `git remote -v` first. On a clean branch tracking the intended remote, update with a fast-forward and rebuild. If Git reports local changes or divergence, preserve the work and review it before proceeding.
 
 ```sh
 git pull --ff-only

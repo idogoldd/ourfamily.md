@@ -2,20 +2,22 @@
 
 **Explore and edit a family tree offline, or publish a family website from a folder of plain files.**
 
-This [fork of OurFamily.md](https://github.com/idogoldd/ourfamily.md) adds an English and Hebrew editor you can carry in a single HTML file. Compare relatives, tag faces in pictures, share an editable branch and review what comes back. [See what changed](CHANGELOG.md).
+Keep your family tree and original documents in a folder of plain files. Publish a static website or invite relatives to a password-protected site where they can send corrections. The research log tells you, a cousin or your AI agent which records you checked and where to continue.
+
+You can also create a standalone HTML file to edit your tree in English or Hebrew. Compare relatives, tag faces in pictures, share an editable branch and review what comes back. [See what changed](CHANGELOG.md).
 
 **Received a family HTML file?** Open it in your browser and follow the [guide for relatives](docs/relatives.md) · [מדריך לבני המשפחה](docs/relatives.md#עברית). You can skip installation.
 
 [Editor guide](docs/editor.md) · [מדריך לעורך בעברית](docs/editor.he.md) · [Setup, backups and troubleshooting](docs/operations.md) · [Website demo](#try-the-demo) · [Invite relatives](#invite-your-family) · [File format](FORMAT.md)
 
-**New in this fork** · [Explore Connections and rate evidence](docs/editor.md#explore-connections) · [Format stories and reuse translations](docs/editor.md#format-text-and-reuse-translations) · [Check earlier GEDCOM imports](docs/operations.md#repair-an-earlier-gedcom-import)
+**Editor and viewer features** · [Explore Connections and rate evidence](docs/editor.md#explore-connections) · [Format stories and reuse translations](docs/editor.md#format-text-and-reuse-translations) · [Check earlier GEDCOM imports](docs/operations.md#repair-an-earlier-gedcom-import)
 
 ## Try the offline editor
 
 Install [Node.js 24](https://nodejs.org/) and Git. Run these commands in a directory with room for the software and a separate practice archive. Use fresh paths for the archive and HTML file.
 
 ```sh
-git clone https://github.com/tzachyr/ourfamily.md.git
+git clone https://github.com/idogoldd/ourfamily.md.git
 cd ourfamily.md
 npm ci
 npm run init -- ../practice --example
