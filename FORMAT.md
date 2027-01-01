@@ -111,3 +111,14 @@ Follow nextOffset with offset. A resume summary favors unfinished questions and 
 - [MyHeritage media transfers](https://www.myheritage.com/help/en/articles/12851303-do-my-photos-transfer-with-a-gedcom-file) and [GEDZIP](https://gedcom.io/gedzip/) illustrate why file links and possession of original bytes must be tracked separately.
 
 Use npm run import with a GEDCOM file and a fresh target. The [read-gedcom parser](https://github.com/arbre-app/read-gedcom) reads the tree. Our adapter maps a subset of GEDCOM 5.5, 5.5.1 and 7.0 including names, relationships, common events, places and basic sources. It preserves the original file and lists unmapped tags by line. A changed export gets its own ID namespace. Reconcile before merging. Review life status, namesakes, unsupported tags, external media and parentage. No GEDZIP support, automatic external downloads or GEDCOM export yet.
+
+### Superseded events
+
+An event may set `mergedInto` to another event ID when it duplicates a retained
+event. Keep the superseded record, its sources and its stable ID in the private
+archive. The target must exist, and merge chains must not contain cycles.
+The viewer hides superseded events across views. Shared editions omit them and
+media that depends on them, following the existing reference filtering rules.
+Older archives need no migration; older software with a strict event schema
+cannot read this optional field until upgraded. No new publication approval is
+implied, and a private target is never exposed through a merge pointer.
