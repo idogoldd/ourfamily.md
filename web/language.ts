@@ -1,7 +1,28 @@
-// The archive content stays in its original languages. Only UI strings are translated.
+// Interface strings only. The archive can translate its own records in translations/.
 const hebrew: Record<string, string> = {
+  "Unknown person": "אדם לא ידוע",
   "Add a citation in sources/ or a file record in media/ with its original in documents/.":
     "הוסיפו הפניה לתיקיית המקורות או קובץ עם פרטי התיעוד שלו.",
+  "Open editor": "פתיחת העורך",
+  Profile: "כרטיס אישי",
+  "All files": "כל הקבצים",
+  "Search types": "חיפוש לפי סוג",
+  Done: "סיום",
+  "World map": "מפת העולם",
+  "Show globe": "הצגת הגלובוס",
+  "All family": "כל המשפחה",
+  "One person": "אדם אחד",
+  "Find a family member": "חיפוש בן או בת משפחה",
+  "Include family events": "כולל אירועי המשפחה",
+  "Family line": "קו משפחתי",
+  "Ancestors, descendants and immediate family":
+    "אבות המשפחה, צאצאים וקרובי משפחה מדרגה ראשונה",
+  "Search names in English or Hebrew": "חיפוש שמות בעברית או באנגלית",
+  "No matches": "לא נמצאו התאמות",
+  "Select a person to see their family line.":
+    "בחרו אדם כדי לראות את הקו המשפחתי שלו.",
+  "Approximate locations": "מיקומים משוערים",
+  "Family events": "אירועי המשפחה",
   "Show all": "הצגת הכול",
   "Show less": "הצגה מצומצמת",
   "No linked source": "ללא מקור מקושר",
@@ -34,6 +55,7 @@ const hebrew: Record<string, string> = {
   "Go to person": "מעבר לאדם",
   "Start tree with": "עץ המשפחה של",
   "Start fan with": "המניפה של",
+  "Show on timeline": "הצגה בציר הזמן",
   "Show in tree": "הצגה בעץ",
   "Return to the fan": "חזרה למניפה",
   "Return to the tree": "חזרה לעץ",
@@ -45,7 +67,16 @@ const hebrew: Record<string, string> = {
   "Center on an ancestor to see earlier generations.":
     "בחרו אדם והתחילו ממנו מניפה חדשה כדי לראות דורות נוספים.",
   Timeline: "ציר זמן",
+  Graph: "גרף",
+  Confidence: "רמת ודאות",
+  "All levels": "כל הרמות",
+  Connections: "קשרים",
+  "Search for a person": "חיפוש אדם",
+  "Every person, and every link between them.": "כל אדם, וכל קשר ביניהם.",
+  links: "קשרים",
+  "Fit the whole family": "התאמת כל המשפחה למסך",
   Globe: "מפה",
+  Atlas: "אטלס",
   Sources: "מקורות",
   organization: "ארגון",
   Organizations: "ארגונים",
@@ -135,6 +166,9 @@ const hebrew: Record<string, string> = {
   Move: "מעבר",
   Transport: "הסעה",
   Notice: "מודעה",
+  "Edit profile": "עריכת כרטיס",
+  "Add birth date": "הוספת תאריך לידה",
+  "Add death date": "הוספת תאריך פטירה",
   "Dates unknown": "תאריכים לא ידועים",
   "Date unknown": "תאריך לא ידוע",
   present: "היום",
@@ -163,6 +197,7 @@ const hebrew: Record<string, string> = {
   partner: "בן או בת זוג",
   cousin: "בן או בת דוד/ה",
   reported: "לפי עדות",
+  likely: "כמעט ודאי",
   possible: "משוער",
   disputed: "שנוי במחלוקת",
   documented: "מתועד",
@@ -310,7 +345,11 @@ export const ui = (english: string) =>
 export type Language = "en" | "he";
 export type LanguageSetting = Language | "auto";
 export function sourceType(kind: string) {
-  return ui(kind === "yv-index" ? "Yad Vashem index" : kind);
+  const value = kind === "yv-index" ? "Yad Vashem index" : kind;
+  const labels = (globalThis as any).FamilyKinship?.locale(
+    isHebrew() ? "he" : "en",
+  ).ui;
+  return labels && Object.hasOwn(labels, value) ? labels[value] : ui(value);
 }
 export function resolveLanguage(
   choice: string | null,

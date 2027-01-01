@@ -1,3 +1,4 @@
+import { Tree } from "./tree";
 import {
   eventKind,
   eventTiming,
@@ -23,6 +24,7 @@ import {
   useMemo,
   useEffect,
   useLayoutEffect,
+  useImperativeHandle,
   useRef,
   useState,
 } from "react";
@@ -38,6 +40,7 @@ import {
   ChevronLeft,
   ChevronRight,
   TreePine,
+  Pencil,
   ExternalLink,
   Minus,
   Plus,
@@ -49,6 +52,7 @@ import {
 } from "lucide-react";
 import {
   Face,
+  Sheet,
   about,
   dates,
   file,
@@ -61,56 +65,120 @@ import {
   tentative,
   when,
   CopyText,
+  emphasis,
 } from "./common";
+import { inlineParts } from "../src/display";
 import type { Entry, Graph, Media } from "../src/graph";
-export function Find({ g, pick, portraits }: Props) {
+function MentionText({
+  ctx,
+  text,
+  ids,
+}: {
+  ctx: Props;
+  text: string;
+  ids?: string[];
+}) {
+  if (!ctx.mentions) return <>{emphasis(text)}</>;
+  return (
+    <>
+      {inlineParts(text).map(({ tag: Tag, text }, i) => {
+        const parts = ctx.mentions!(text, ids).map((part, k) =>
+          part.id ? (
+            <button
+              className="profileMention"
+              type="button"
+              key={k}
+              onClick={() => ctx.pick("person", part.id!)}
+            >
+              <bdi>{part.text}</bdi>
+            </button>
+          ) : (
+            part.text
+          ),
+        );
+        return Tag ? <Tag key={i}>{parts}</Tag> : parts;
+      })}
+    </>
+  );
+}
+export function Find({
+  g,
+  pick,
+  portraits,
+  locate,
+  allowEveryone,
+  peopleList = g.people,
+}: Props & {
+  peopleList?: Graph["people"];
+  allowEveryone?: boolean;
+  locate?: (id: string) => void;
+}) {
   const [q, set] = useState("");
   const people = new Map(g.people.map((p) => [p.id, p]));
   const all = [
-    ...g.people.map((p) => ({
+    ...peopleList.map((p) => ({
       title: p.name,
       extra: [...(p.aliases || []), ...(p.names || []).map((n) => n.value)],
       kind: "person" as const,
       id: p.id,
     })),
-    ...(g.study?.organizations || []).map((o) => ({
-      title: o.name,
-      extra: [o.kind, ...(o.aliases || [])],
-      kind: "organization" as const,
-      id: o.id,
-    })),
-    ...g.places.map((p) => ({
-      title: p.name,
-      extra: [...(p.aliases || []), p.country],
-      kind: "place" as const,
-      id: p.id,
-    })),
-    ...g.sources.map((s) => ({
-      title: s.title,
-      extra: [s.repository, s.reference, s.citation, s.collection],
-      kind: "source" as const,
-      id: s.id,
-    })),
-    ...g.media.map((m) => ({
-      title: m.caption,
-      extra: [m.transcription, m.translation, m.filename],
-      kind: "media" as const,
-      id: m.id,
-    })),
-    ...g.events.map((e) => ({
-      title: [...participantLabels(e, people), eventKind(e.kind), when(e)].join(
-        " · ",
-      ),
-      extra: [e.text, e.when?.original || e.date || ""],
-      kind: "event" as const,
-      id: e.id,
-    })),
+    ...(locate
+      ? []
+      : [
+          ...(g.study?.organizations || []).map((o) => ({
+            title: o.name,
+            extra: [o.kind, ...(o.aliases || [])],
+            kind: "organization" as const,
+            id: o.id,
+          })),
+          ...g.places.map((p) => ({
+            title: p.name,
+            extra: [...(p.aliases || []), p.country],
+            kind: "place" as const,
+            id: p.id,
+          })),
+          ...g.sources.map((s) => ({
+            title: s.title,
+            extra: [s.repository, s.reference, s.citation, s.collection],
+            kind: "source" as const,
+            id: s.id,
+          })),
+          ...g.media.map((m) => ({
+            title: m.caption,
+            extra: [m.transcription, m.translation, m.filename],
+            kind: "media" as const,
+            id: m.id,
+          })),
+          ...g.events.map((e) => ({
+            title: [
+              ...participantLabels(e, people),
+              eventKind(e.kind),
+              when(e),
+            ].join(" · "),
+            extra: [e.text, e.when?.original || e.date || ""],
+            kind: "event" as const,
+            id: e.id,
+          })),
+        ]),
   ];
-  const rows = all.filter((i) =>
-    normalize([i.title, ...(i.extra || [])].join(" ")).includes(
-      normalize(q.trim()),
-    ),
+  const clean = (v: string) =>
+    normalize(v)
+      .replace(/['’׳״".\u200e\u200f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  const term = clean(q);
+  const rows = all.filter(
+    (i) =>
+      !term || clean([i.title, ...(i.extra || [])].join(" ")).includes(term),
   );
+  if (locate)
+    rows.sort((a, b) =>
+      a.title.localeCompare(b.title, isHebrew() ? "he" : "en"),
+    );
+  function otherName(id: string) {
+    const p = people.get(id);
+    return p && "alternate" in p ? String(p.alternate) : "";
+  }
   return (
     <div className="content find">
       <label className="search">
@@ -119,24 +187,35 @@ export function Find({ g, pick, portraits }: Props) {
           autoFocus
           name="search"
           aria-label={ui("Find in atlas")}
-          placeholder={ui("Search people, places and records")}
+          placeholder={
+            locate
+              ? isHebrew()
+                ? "חיפוש בעברית או באנגלית"
+                : "Search in English or Hebrew"
+              : ui("Search people, places and records")
+          }
           dir="auto"
           value={q}
           onChange={(e) => set(e.target.value)}
         />
       </label>
+      {allowEveryone && locate && !q && (
+        <button className="row" onClick={() => locate("")}>
+          {ui("Everyone")}
+        </button>
+      )}
       {!rows.length && <p>{ui("No matches. Try a different spelling.")}</p>}
-      {rows.slice(0, 200).map((i) => (
+      {rows.map((i) => (
         <button
           type="button"
           className="row"
           key={i.kind + i.id}
-          onClick={() => pick(i.kind, i.id)}
+          onClick={() => (locate ? locate(i.id) : pick(i.kind, i.id))}
         >
           {i.kind === "person" && <Face portraits={portraits} id={i.id} />}
           <div>
             <strong dir="auto">{i.title}</strong>
-            <small>{ui(i.kind)}</small>
+            <small>{(locate && otherName(i.id)) || ui(i.kind)}</small>
           </div>
           <ArrowRight />
         </button>
@@ -264,8 +343,14 @@ function EventList({
                   {subjects.map(({ id, name }, i) => (
                     <span key={id}>
                       {i > 0 && " · "}
-                      <Face portraits={ctx.portraits} id={id} />
-                      <bdi>{name}</bdi>
+                      <button
+                        className="profileMention"
+                        type="button"
+                        onClick={() => ctx.pick("person", id)}
+                      >
+                        <Face portraits={ctx.portraits} id={id} />
+                        <bdi>{name}</bdi>
+                      </button>
                     </span>
                   ))}
                 </strong>
@@ -287,7 +372,9 @@ function EventList({
                   ))}
                 </small>
               )}
-              <p dir="auto">{text}</p>
+              <p dir="auto">
+                <MentionText text={text} ids={e.people} ctx={ctx} />
+              </p>
               {!shared && (
                 <Provenance
                   ctx={ctx}
@@ -304,35 +391,321 @@ function EventList({
     </div>
   );
 }
-export function Timeline(ctx: Props) {
-  const { g, focus } = ctx;
-  const [filter, set] = useState(""),
+export function PersonFilter({
+  ctx,
+  value,
+  onSelect,
+  people = ctx.g.people,
+  caption = "Everyone",
+}: {
+  ctx: Props;
+  value: string;
+  onSelect: (id: string) => void;
+  people?: Graph["people"];
+  caption?: string;
+}) {
+  const [selecting, showPicker] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="personFilter"
+        aria-label={ui("Filter by person")}
+        onClick={() => showPicker(true)}
+      >
+        <bdi>{people.find((p) => p.id === value)?.name || ui(caption)}</bdi>
+        <Search />
+      </button>
+      {selecting && (
+        <Sheet title={ui("Filter by person")} close={() => showPicker(false)}>
+          <Find
+            {...ctx}
+            peopleList={people}
+            locate={(id) => {
+              onSelect(id);
+              showPicker(false);
+            }}
+            allowEveryone
+          />
+        </Sheet>
+      )}
+    </>
+  );
+}
+// Follow each direction separately so an ancestor's other descendants do
+// not pull the whole extended family into the personal timeline.
+export function familyLine(g: Graph, id: string) {
+  const ids = new Set([id]),
+    up = new Map<string, string[]>(),
+    down = new Map<string, string[]>();
+  function add(map: Map<string, string[]>, key: string, val: string) {
+    const row = map.get(key) || [];
+    row.push(val);
+    map.set(key, row);
+  }
+  for (const r of g.relationships) {
+    if (r.kind === "parent") {
+      add(up, r.to, r.from);
+      add(down, r.from, r.to);
+    }
+    if (
+      ["partner", "sibling", "guardian"].includes(r.kind) &&
+      (r.from === id || r.to === id)
+    )
+      ids.add(r.from === id ? r.to : r.from);
+  }
+  for (const map of [up, down]) {
+    const seen = new Set([id]);
+    for (const node of seen)
+      for (const next of map.get(node) || []) {
+        seen.add(next);
+        ids.add(next);
+      }
+  }
+  for (const par of up.get(id) || [])
+    for (const sibling of down.get(par) || []) ids.add(sibling);
+  for (const child of down.get(id) || [])
+    for (const parent of up.get(child) || []) ids.add(parent);
+  const graph = {
+    ...g,
+    root: id,
+    people: g.people.filter((p) => ids.has(p.id)),
+    relationships: g.relationships.filter(
+      (r) => ids.has(r.from) && ids.has(r.to),
+    ),
+  };
+  return { ids, graph };
+}
+export function Timeline(
+  ctx: Props & { centerRef?: React.Ref<(id: string) => void> },
+) {
+  const { g } = ctx;
+  const [personal, setPersonal] = useState(false),
+    [selected, setSelected] = useState(
+      ctx.focus || g.root || g.people[0]?.id || "",
+    ),
+    [term, setTerm] = useState(""),
+    [open, setOpen] = useState(false),
+    [family, setFamily] = useState(false),
     [era, choose] = useState<TimeSelection>("all");
-  const scroller = useRef<HTMLElement>(null);
-  const events = useMemo(
-    () => g.events.filter((e) => !filter || about(e, filter)).sort(ordered),
+  const filter = personal ? selected : "";
+  const scroller = useRef<HTMLElement>(null),
+    input = useRef<HTMLInputElement>(null);
+  const relatives = useMemo(
+    () => (filter ? familyLine(g, filter) : null),
     [g, filter],
+  );
+  const subject = g.people.find((p) => p.id === filter);
+  const results = useMemo(() => {
+    const key = normalize(term.trim());
+    return g.people
+      .filter((p) =>
+        [
+          p.name,
+          ...(p.aliases || []),
+          ...(p.names || []).map((n) => n.value),
+        ].some((n) => normalize(n).includes(key)),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name, isHebrew() ? "he" : "en"));
+  }, [term, g]);
+  const events = useMemo(
+    () =>
+      g.events
+        .filter(
+          (e) =>
+            !filter ||
+            about(e, filter) ||
+            (family &&
+              relatives &&
+              [...relatives.ids].some((id) => about(e, id))),
+        )
+        .sort(ordered),
+    [g, filter, family, relatives],
   );
   const spans = useMemo(() => events.map(span), [events]);
   const visible = events.filter((_, i) => matches(spans[i], era));
   const general = g.notes.filter((n) => !n.people.length);
+  function reset() {
+    choose("all");
+    scroller.current?.scrollTo(0, 0);
+    setTerm("");
+    setOpen(false);
+  }
+  function center(id: string) {
+    reset();
+    setSelected(id);
+    input.current?.blur();
+    requestAnimationFrame(() => {
+      const el = scroller.current;
+      if (el) {
+        const heading = el.querySelector<HTMLElement>(".lineTitle");
+        if (heading)
+          el.scrollTop +=
+            heading.getBoundingClientRect().top -
+            el.getBoundingClientRect().top -
+            6;
+      }
+    });
+  }
+  useImperativeHandle(ctx.centerRef, () => (id: string) => {
+    setPersonal(true);
+    center(id);
+  });
   function change(next: TimeSelection) {
     choose(next);
-    const el = scroller.current;
-    if (el) {
-      const offset =
-        el.querySelector<HTMLElement>(".pageTitle")?.offsetHeight ?? 0;
-      if (el.scrollTop > offset) el.scrollTop = offset;
-    }
+    requestAnimationFrame(() => {
+      const el = scroller.current;
+      if (el) {
+        const item = el.querySelector<HTMLElement>(".events, .periodEmpty");
+        if (item)
+          el.scrollTop +=
+            item.getBoundingClientRect().top -
+            el.getBoundingClientRect().top -
+            10;
+      }
+    });
   }
   return (
     <div className="timelineView">
       <section className="chronicle" ref={scroller}>
         <div className="pageTitle">
           <h1>{ui("Family timeline")}</h1>
+          <div className="switcher timeMode">
+            <button
+              aria-pressed={!personal}
+              onClick={() => {
+                reset();
+                setPersonal(false);
+              }}
+            >
+              {ui("All family")}
+            </button>
+            <button
+              aria-pressed={personal}
+              onClick={() => {
+                reset();
+                setPersonal(true);
+                requestAnimationFrame(() => input.current?.focus());
+              }}
+            >
+              {ui("One person")}
+            </button>
+          </div>
         </div>
+        {personal && (
+          <div className="timeFocus">
+            <div
+              className="lineFinder"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setOpen(false);
+                  input.current?.blur();
+                }
+              }}
+            >
+              <label>
+                <Search />
+                <input
+                  ref={input}
+                  type="search"
+                  dir="auto"
+                  placeholder={ui("Search names in English or Hebrew")}
+                  aria-label={ui("Find a family member")}
+                  value={term}
+                  onChange={(e) => {
+                    setTerm(e.target.value);
+                    setOpen(true);
+                  }}
+                  onFocus={() => setOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && results.length) {
+                      e.preventDefault();
+                      center(results[0].id);
+                    }
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      e.currentTarget
+                        .closest(".lineFinder")
+                        ?.querySelector("button")
+                        ?.focus();
+                    }
+                  }}
+                />
+              </label>
+              {open && (
+                <div className="lineResults">
+                  {results.length ? (
+                    results.map((p) => (
+                      <button
+                        key={p.id}
+                        data-person={p.id}
+                        onClick={() => center(p.id)}
+                      >
+                        <bdi>{p.name}</bdi>
+                        <small>{dates(p)}</small>
+                      </button>
+                    ))
+                  ) : (
+                    <p>{ui("No matches")}</p>
+                  )}
+                </div>
+              )}
+            </div>
+            <label className="lineEvents">
+              <input
+                type="checkbox"
+                checked={family}
+                onChange={() => {
+                  setFamily(!family);
+                  choose("all");
+                  center(selected);
+                }}
+              />
+              {ui("Include family events")}
+            </label>
+          </div>
+        )}
+        {subject && relatives && (
+          <>
+            <div className="lineTitle">
+              <h2 dir="auto">{subject.name}</h2>
+              <button
+                className="soft"
+                onClick={() => ctx.pick("person", filter)}
+              >
+                {ui("Profile")}
+              </button>
+            </div>
+            <details className="timelineLine" open>
+              <summary>
+                {ui("Ancestors, descendants and immediate family")} ·{" "}
+                {relatives.graph.people.length}
+              </summary>
+              <div className="timelineDiagram">
+                <Tree
+                  key={filter}
+                  {...ctx}
+                  inline
+                  g={relatives.graph}
+                  focus={filter}
+                  onFocus={center}
+                  fan={false}
+                  switchView={() => {}}
+                  findPerson={() => {
+                    scroller.current?.scrollTo(0, 0);
+                    input.current?.focus();
+                  }}
+                  pick={ctx.pick}
+                />
+              </div>
+            </details>
+          </>
+        )}
         {!visible.length ? (
-          <p>
+          <p className="periodEmpty">
             {ui(
               events.length
                 ? "No events in this period."
@@ -340,49 +713,31 @@ export function Timeline(ctx: Props) {
             )}
           </p>
         ) : (
-          <EventList ctx={ctx} person={filter} events={visible} />
+          <EventList ctx={ctx} person={family ? "" : filter} events={visible} />
         )}
         {general.length > 0 && !filter && era === "all" && (
           <Notes notes={general} ctx={ctx} />
         )}
       </section>
       <TimeBrush
-        key={filter}
+        key={filter + family}
         spans={spans}
         selection={era}
         change={change}
         total={visible.length}
         personFilter={
-          <select
-            name="relative"
-            aria-label={ui("Filter by person")}
-            value={filter}
-            onChange={(e) => {
-              scroller.current?.scrollTo(0, 0);
-              set(e.target.value);
-              choose("all");
-            }}
+          <button
+            className="timeJump"
+            onClick={() => scroller.current?.scrollTo(0, 0)}
           >
-            <option value="">{ui("Everyone")}</option>
-            {[...g.people]
-              .sort((a, b) =>
-                a.id === focus
-                  ? -1
-                  : b.id === focus
-                    ? 1
-                    : a.name.localeCompare(b.name, isHebrew() ? "he" : "en"),
-              )
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-          </select>
+            ↑ <bdi>{subject?.name || ui("All family")}</bdi>
+          </button>
         }
       />
     </div>
   );
 }
+
 function Section({
   title,
   children,
@@ -419,7 +774,16 @@ function Notes({ notes, ctx }: { notes: Graph["notes"]; ctx: Props }) {
         >
           {entries.map((n) => (
             <article className="familyNote" key={n.id}>
-              <p dir="auto">{n.text}</p>
+              <p dir="auto">
+                <MentionText text={n.text} ctx={ctx} ids={n.people} />
+              </p>
+              <People ids={n.people} ctx={ctx} />
+              <Gallery
+                rows={ctx.g.media.filter((m) =>
+                  ctx.noteImages?.[m.id]?.includes(n.id),
+                )}
+                ctx={ctx}
+              />
               <Provenance
                 ctx={ctx}
                 status={n.status}
@@ -737,7 +1101,7 @@ export function Detail({
                 <bdi key={i}>{v}</bdi>
               ))}
             </div>
-            {o.note && <p dir="auto">{o.note}</p>}
+            {o.note && <p dir="auto">{emphasis(o.note)}</p>}
             {o.places?.map((place) => (
               <button
                 key={place}
@@ -749,7 +1113,10 @@ export function Detail({
                 <ChevronRight />
               </button>
             ))}
-            <CopyText text={location.href} label="Copy link" />
+            <CopyText
+              text={window.sessionAtlas?.fragment() || location.href}
+              label="Copy link"
+            />
           </div>
           <Shelf title={ui("People")}>
             {o.connections?.map((c, i) => (
@@ -802,6 +1169,7 @@ export function Detail({
         (m) => ctx.attached.includes(m.id) && isImage(m),
       );
       const cover =
+        scans.find((m) => m.id === ctx.portraits.get(id)) ??
         scans.find((m) => m.kind === "portrait" && m.people.length === 1) ??
         scans.find((m) => m.kind === "photo" || m.kind === "portrait") ??
         scans.find((m) => m.translation) ??
@@ -826,6 +1194,18 @@ export function Detail({
                   </>
                 )}
                 {tentative(p) && <> · {ui("Identity uncertain")}</>}
+                {ctx.editPerson &&
+                  (!p.born || (!p.died && p.life === "deceased")) && (
+                    <button
+                      type="button"
+                      className="profileMention addDate"
+                      onClick={() =>
+                        ctx.editPerson?.(id, !p.born ? "born" : "died")
+                      }
+                    >
+                      {ui(!p.born ? "Add birth date" : "Add death date")}
+                    </button>
+                  )}
               </div>
             </div>
             {cover && (
@@ -841,9 +1221,18 @@ export function Detail({
               </button>
             )}
             <div className="actions">
+              {ctx.editPerson && (
+                <button
+                  type="button"
+                  className="solid editPerson"
+                  onClick={() => ctx.editPerson?.(id)}
+                >
+                  <Pencil /> {ui("Edit profile")}
+                </button>
+              )}
               <button
                 type="button"
-                className="solid"
+                className={ctx.editPerson ? "soft" : "solid"}
                 onClick={() => ctx.onFocus(id)}
               >
                 <TreePine />
@@ -866,11 +1255,27 @@ export function Detail({
                   </span>
                 )}
               </button>
-              <CopyText text={location.href} label="Copy link" />
+              {ctx.showTimeline && (
+                <button
+                  className="soft showTimeline"
+                  type="button"
+                  onClick={() => ctx.showTimeline?.(id)}
+                >
+                  {ui("Show on timeline")}
+                </button>
+              )}
+              <CopyText
+                text={window.sessionAtlas?.fragment() || location.href}
+                label="Copy link"
+              />
             </div>
             {p.summary && (
               <p className="biography" dir="auto">
-                {p.summary}
+                <MentionText
+                  text={p.summary}
+                  ctx={ctx}
+                  ids={relationships.map((r) => relative(r, id))}
+                />
               </p>
             )}
           </section>
@@ -896,7 +1301,13 @@ export function Detail({
           )}
           {p.question && (
             <Section title={ui("Still unknown")}>
-              <p dir="auto">{p.question}</p>
+              <p dir="auto">
+                <MentionText
+                  text={p.question}
+                  ctx={ctx}
+                  ids={relationships.map((r) => relative(r, id))}
+                />
+              </p>
             </Section>
           )}
           <Notes notes={notes} ctx={ctx} />
@@ -961,7 +1372,10 @@ export function Detail({
               </div>
             )}
           </div>
-          <CopyText text={location.href} label="Copy link" />
+          <CopyText
+            text={window.sessionAtlas?.fragment() || location.href}
+            label="Copy link"
+          />
           {events.length ? (
             <Section title={ui("What happened here")}>
               <EventList events={events} ctx={ctx} compact place={id} />
@@ -988,7 +1402,9 @@ export function Detail({
             </div>
             {timing.note && <small dir="auto">{timing.note}</small>}
             <People ids={e.people} ctx={ctx} event={e} />
-            <p dir="auto">{e.text}</p>
+            <p dir="auto">
+              <MentionText text={e.text} ctx={ctx} ids={e.people} />
+            </p>
             {e.locations?.map((l, i) => (
               <button
                 type="button"
@@ -1003,7 +1419,10 @@ export function Detail({
               </button>
             ))}
             <Provenance status={e.status} ctx={ctx} refs={eventRefs(e)} />
-            <CopyText text={location.href} label="Copy link" />
+            <CopyText
+              text={window.sessionAtlas?.fragment() || location.href}
+              label="Copy link"
+            />
           </div>
           {e.accounts
             ?.filter((a) => a.text !== e.text || !e.people.includes(a.person))
@@ -1012,7 +1431,10 @@ export function Detail({
                 key={i}
                 title={g.people.find((p) => p.id === a.person)!.name}
               >
-                <p dir="auto">{a.text}</p>
+                <People ctx={ctx} ids={[a.person]} />
+                <p dir="auto">
+                  <MentionText text={a.text} ctx={ctx} ids={[a.person]} />
+                </p>
                 <Provenance status={a.status} refs={a.sources} ctx={ctx} />
               </Section>
             ))}
@@ -1035,7 +1457,9 @@ export function Detail({
         s.citation && s.citation !== s.url ? s.citation : undefined;
       return (
         <>
-          <h2 dir="auto">{s.title}</h2>
+          <h2 dir="auto">
+            <MentionText text={s.title} ctx={ctx} ids={[...links.people]} />
+          </h2>
           <Gallery
             rows={g.media.filter((m) => m.sources?.includes(id))}
             ctx={ctx}
@@ -1054,7 +1478,15 @@ export function Detail({
                   ))}
                 </dl>
               )}
-              {citation && <p dir="auto">{citation}</p>}
+              {citation && (
+                <p dir="auto">
+                  <MentionText
+                    text={citation}
+                    ctx={ctx}
+                    ids={[...links.people]}
+                  />
+                </p>
+              )}
               {s.url && (
                 <a
                   href={s.url}
@@ -1069,7 +1501,10 @@ export function Detail({
           )}
           <People ctx={ctx} ids={[...links.people]} />
           {relatedEvents(links.events)}
-          <CopyText text={location.href} label="Copy link" />
+          <CopyText
+            text={window.sessionAtlas?.fragment() || location.href}
+            label="Copy link"
+          />
         </>
       );
     }
@@ -1141,7 +1576,9 @@ export function Detail({
               )}
             </p>
           )}
-          <h2 dir="auto">{m.caption}</h2>
+          <h2 dir="auto">
+            <MentionText text={m.caption} ctx={ctx} ids={m.people} />
+          </h2>
           <small dir="auto">
             {[ui(formatOf(m)), m.filename].filter(Boolean).join(" · ")}
           </small>
@@ -1155,7 +1592,10 @@ export function Detail({
             {ctx.attached.includes(id) && (
               <ShareFile key={id} url={url} name={m.filename || m.id} />
             )}
-            <CopyText label="Copy link" text={location.href} />
+            <CopyText
+              label="Copy link"
+              text={window.sessionAtlas?.fragment() || location.href}
+            />
           </div>
         </div>
         {m.derivedFrom && (
@@ -1174,12 +1614,16 @@ export function Detail({
         )}
         {m.transcription && (
           <Section title={ui("Transcription")}>
-            <p dir="auto">{m.transcription}</p>
+            <p dir="auto">
+              <MentionText text={m.transcription} ctx={ctx} ids={m.people} />
+            </p>
           </Section>
         )}
         {m.translation && (
           <Section title={ui("Translation")}>
-            <p dir="auto">{m.translation}</p>
+            <p dir="auto">
+              <MentionText text={m.translation} ctx={ctx} ids={m.people} />
+            </p>
           </Section>
         )}
         <Provenance

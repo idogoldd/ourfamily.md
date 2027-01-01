@@ -74,7 +74,7 @@ export function catalog(g: Graph, attached: string[]) {
     const ids = [
       ...new Set([
         ...(m?.people || links.get(id)?.people || []),
-        ...related.flatMap((e) => e.people),
+        ...(m?.people.length ? [] : related.flatMap((e) => e.people)),
       ]),
     ];
     const names = ids.flatMap((x) => people.get(x) || []);
@@ -145,7 +145,13 @@ export function sortedRows(rows: CatalogRow[], sort: string, locale?: string) {
     });
   return [...rows].sort((a, b) => {
     if (sort === "title") return name(a, b);
-    if (sort === "type") return a.type.localeCompare(b.type) || name(a, b);
+    if (sort === "type")
+      return (
+        (a.source?.kind || a.type).localeCompare(
+          b.source?.kind || b.type,
+          locale,
+        ) || name(a, b)
+      );
     if (a.year === undefined || b.year === undefined)
       return (
         Number(a.year === undefined) - Number(b.year === undefined) ||

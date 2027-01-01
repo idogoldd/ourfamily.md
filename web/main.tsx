@@ -9,6 +9,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { useState, useMemo, useEffect, lazy, Suspense } from "react";
 import {
+  Pencil,
   Search,
   Plus,
   LogOut,
@@ -24,6 +25,8 @@ import {
   type Selection,
 } from "./common";
 import type { Graph } from "../src/graph";
+import { isUnnamed, localDate, dictionaryText } from "../src/display";
+import { translate, type Translations } from "../src/translate";
 import { Tree } from "./tree";
 import { Timeline, Find, Detail } from "./history";
 import { Sources } from "./sources";
@@ -31,14 +34,27 @@ import { Loading } from "./loading";
 import "./style.css";
 import "./sources.css";
 import "./reader.css";
+import "./filters.css";
+import "./family.css";
+import { sprigUrl } from "../src/sprig";
+import { Icon } from "./icons";
 const Globe = lazy(() => import("./globe").then((m) => ({ default: m.Globe })));
-const views = ["Tree", "Timeline", "Globe", "Sources"];
+const Graph = lazy(() => import("./graph").then((m) => ({ default: m.Graph })));
+const sectionIcons = {
+  Tree: "map",
+  Globe: "globe",
+  Timeline: "calendar",
+  Sources: "sources",
+} as const;
+const sections = Object.keys(sectionIcons) as (keyof typeof sectionIcons)[];
+const views: string[] = [...sections, "Graph"];
 const staticPage = document.querySelector<HTMLMetaElement>(
   'meta[name="family-static"]',
 );
 const siteRoot = new URL("./", document.baseURI);
 type Data = {
   graph: Graph;
+  translations?: Translations;
   attached: string[];
   mode: "serve" | "host" | "demo" | "static";
   site: {
@@ -94,6 +110,7 @@ function App() {
         refresh((v) => v + 1);
       }}
     >
+      <Icon name="language" />
       <span className="languageFull">{isHebrew() ? "English" : "עברית"}</span>
       <span className="languageShort">{isHebrew() ? "EN" : "עב"}</span>
     </button>
@@ -109,7 +126,29 @@ function App() {
       })
       .catch((e) => err(e.message));
   }, []);
-  if (data) return <Explorer data={data} language={language} />;
+  const strings = data?.translations?.[isHebrew() ? "he" : "en"];
+  const hebrew = isHebrew();
+  const shown = useMemo(() => {
+    if (!data) return data;
+    const graph = strings ? translate(data.graph, strings) : { ...data.graph };
+    graph.people = graph.people.map((p, i) => ({
+      ...p,
+      aliases: [
+        ...new Set([
+          ...(p.aliases || []),
+          dictionaryText(
+            data.graph.people[i].name,
+            data.translations?.[hebrew ? "en" : "he"],
+          ),
+        ]),
+      ].filter((s) => s !== p.name && !isUnnamed({ ...p, name: s })),
+      name: isUnnamed(p) ? ui("Unknown person") : p.name,
+      born: p.born && localDate(p.born, hebrew),
+      died: p.died && localDate(p.died, hebrew),
+    }));
+    return { ...data, graph };
+  }, [data, strings, hebrew]);
+  if (shown) return <Explorer data={shown} language={language} />;
   const route = location.hash.slice(1).split("/")[0];
   if (!error)
     return <Loading header view={views.includes(route) ? route : "Tree"} />;
@@ -172,7 +211,8 @@ function Unlock() {
 const layoutKey = "family.treeLayout:" + siteRoot.pathname;
 function savedLayout() {
   try {
-    if (localStorage.getItem(layoutKey) === "Tree") return "Tree";
+    const saved = localStorage.getItem(layoutKey);
+    if (saved === "Tree" || saved === "Graph") return saved;
   } catch {}
   return "Fan";
 }
@@ -212,7 +252,13 @@ function Explorer({
   const [nav, update] = useState(read);
   const { history, focus, view } = nav;
   const [layout, setLayout] = useState(savedLayout);
-  const inTree = view === "Tree" || view === "Fan";
+  const inTree = view === "Tree" || view === "Fan" || view === "Graph";
+  const switchLayout = (choice: string) => {
+    try {
+      localStorage.setItem(layoutKey, choice);
+    } catch {}
+    go(choice);
+  };
   useEffect(() => {
     if (inTree) setLayout(view);
   }, [view, inTree]);
@@ -238,6 +284,8 @@ function Explorer({
   };
   useEffect(() => {
     document.title = g.title;
+  }, [g.title]);
+  useEffect(() => {
     const hash = () => update(read());
     window.addEventListener("hashchange", hash);
     return () => window.removeEventListener("hashchange", hash);
@@ -322,14 +370,11 @@ function Explorer({
     );
   return (
     <main className="explorer" data-accent={site.accent} data-view={view}>
-      <header>
-        <div className="familyTitle">
-          <a href="./" aria-label={ui("Home")}>
-            <img src="./swallow.svg" alt="" />
-          </a>
+      <header className="archive-head">
+        <a className="archive-brand" href="./" aria-label={ui("Home")}>
+          <img src={sprigUrl} alt="" />
           <div>
-            <strong dir="auto">{g.title}</strong>
-            <small>
+            <div className="archive-kicker">
               {ui(
                 mode === "demo"
                   ? "Fictional example"
@@ -337,24 +382,42 @@ function Explorer({
                     ? "Family edition"
                     : "Private preview",
               )}
-            </small>
+            </div>
+            <h1 dir="auto" title={g.title}>
+              {g.title}
+            </h1>
           </div>
+        </a>
+        <div className="archive-tabs" role="navigation" aria-label={ui("View")}>
+          {sections
+            .filter((v) => g.people.length || v === "Sources")
+            .map((v) => (
+              <button
+                key={v}
+                aria-current={
+                  (inTree ? "Tree" : view) === v ? "page" : undefined
+                }
+                onClick={() => go(v === "Tree" ? layout : v)}
+              >
+                <Icon name={sectionIcons[v]} />
+                {ui(v === "Globe" ? "Atlas" : v)}
+              </button>
+            ))}
         </div>
-        <nav aria-label={ui("View")}>
-          {(g.people.length ? views : ["Sources"]).map((v) => (
+        <div className="archive-actions site-actions">
+          {mode === "serve" && g.people.length > 0 && (
             <button
-              key={v}
-              aria-current={
-                (view === "Fan" ? "Tree" : view) === v ? "page" : undefined
+              type="button"
+              className="archive-backup"
+              aria-label={ui("Open editor")}
+              title={ui("Open editor")}
+              onClick={() =>
+                window.open("./editor", "_blank", "noopener,noreferrer")
               }
-              onClick={() => go(v === "Tree" ? layout : v)}
             >
-              {ui(v)}
+              <Pencil /> <span>{ui("Open editor")}</span>
             </button>
-          ))}
-        </nav>
-        <div className="topActions">
-          {language}
+          )}
           <button
             aria-label={ui("Search")}
             title={ui("Search")}
@@ -366,7 +429,7 @@ function Explorer({
           </button>
           {data.ai && (
             <button
-              className="soft"
+              className="archive-backup"
               aria-label={ui("Ask the archive")}
               onClick={() => open("Ask the archive")}
             >
@@ -376,7 +439,7 @@ function Explorer({
           )}
           {site.contributions && (
             <button
-              className="soft"
+              className="archive-add"
               aria-label={ui("Add a memory")}
               onClick={() => contribute()}
             >
@@ -396,22 +459,23 @@ function Explorer({
               <LogOut />
             </button>
           )}
+          {language}
         </div>
       </header>
       <div className="stage" key={view}>
         {view === "Tree" || view === "Fan" ? (
           <Tree
             {...ctx}
+            findPerson={() => open("Search")}
             fan={view === "Fan"}
-            switchView={(choice) => {
-              try {
-                localStorage.setItem(layoutKey, choice);
-              } catch {}
-              go(choice);
-            }}
+            switchView={switchLayout}
           />
         ) : view === "Timeline" ? (
           <Timeline {...ctx} />
+        ) : view === "Graph" ? (
+          <Suspense fallback={<Loading view="Graph" />}>
+            <Graph {...ctx} switchView={switchLayout} />
+          </Suspense>
         ) : view === "Sources" ? (
           <Sources {...ctx} onRows={setShelf} />
         ) : (

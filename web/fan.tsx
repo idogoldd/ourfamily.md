@@ -21,6 +21,7 @@ type Sector = {
   end: number;
   color: string;
   uncertain: boolean;
+  likely?: boolean;
 };
 
 // Slots belong to paths, not identities. An ancestor shared by two branches
@@ -70,6 +71,7 @@ export function fanLayout(g: Graph, focus: string, portrait = false) {
           end: child.start + (i + 1) * angle,
           color,
           uncertain: tentative(r) || tentative(person),
+          likely: r.status === "likely" || person.status === "likely",
         },
         new Set([...seen, r.from]),
         family,
@@ -87,6 +89,7 @@ export function fanLayout(g: Graph, focus: string, portrait = false) {
         end: spread,
         color: "var(--paper)",
         uncertain: tentative(root),
+        likely: root.status === "likely",
       },
       new Set([focus]),
       0,
@@ -284,6 +287,7 @@ function Caption({
 }
 
 export const Fan = memo(function Fan({
+  matches,
   chart,
   pick,
   scale,
@@ -293,6 +297,7 @@ export const Fan = memo(function Fan({
   compact,
   expand,
 }: {
+  matches?: Set<string>;
   preview: ReturnType<typeof branchPreview>;
   bands: Band[];
   compact: boolean;
@@ -357,6 +362,8 @@ export const Fan = memo(function Fan({
             className={branch ? "fanPreview" : "fanPerson"}
             data-depth={s.depth}
             data-name={s.person.name}
+            data-muted={(matches && !matches.has(s.person.id)) || undefined}
+            data-likely={s.likely}
             role="button"
             tabIndex={branch ? -1 : 0}
             aria-hidden={branch ? true : undefined}

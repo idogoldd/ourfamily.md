@@ -1,3 +1,4 @@
+import { editorHtml } from "./editor.ts";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { getCookie, setCookie } from "hono/cookie";
@@ -25,6 +26,7 @@ import {
 } from "./files.ts";
 import { answer, chatInput } from "./chat.ts";
 import { key } from "./study.ts";
+import { relevant } from "./translate.ts";
 export const proposal = z.strictObject({
   name: z.string().trim().min(1).max(90),
   text: z.string().trim().min(1).max(6000),
@@ -80,6 +82,7 @@ export function application(
   const ready = () => {
     if (sample)
       return {
+        translations: {},
         graph: {
           ...sample,
           study: { organizations: sample.study?.organizations },
@@ -114,7 +117,13 @@ export function application(
           Object.hasOwn(types, extname(a.files.get(m.id)!).toLowerCase()),
       )
       .map((m) => m.id);
-    return { graph: display, attached, files: a.files, config: a.config };
+    return {
+      graph: display,
+      translations: relevant(display, a.translations),
+      attached,
+      files: a.files,
+      config: a.config,
+    };
   };
   const release = hosted ? ready() : undefined;
   if (release)
@@ -124,6 +133,7 @@ export function application(
     );
   const current = () => release || ready();
   if (!hosted) current();
+  const editorEnabled = mode === "serve" && !sample;
   const u = new URL(origin);
   app.use("*", async (c, next) => {
     if (c.req.header("Host") !== u.host) return c.text("Unknown host", 403);
@@ -134,7 +144,9 @@ export function application(
     c.header("X-Content-Type-Options", "nosniff");
     c.header(
       "Content-Security-Policy",
-      "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:",
+      editorEnabled && c.req.path === "/editor"
+        ? "default-src 'none'; script-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src data:; base-uri 'none'; form-action 'none'"
+        : "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:",
     );
   });
   app.use("/api/*", bodyLimit({ maxSize: 45000 }));
@@ -184,9 +196,21 @@ export function application(
     sessions.delete(getCookie(c, cookie) || "");
     return c.json({ ok: true });
   });
+  if (editorEnabled) {
+    // Serve a local snapshot, without giving the editor any write endpoint.
+    app.get("/editor", (c) => c.html(editorHtml(load(root), true)));
+  }
   app.get("/api/tree", (c) => {
-    const { graph, config, attached } = current();
-    return c.json({ graph, site: config.site, attached, mode, ai, web });
+    const { graph, translations, config, attached } = current();
+    return c.json({
+      graph,
+      translations,
+      site: config.site,
+      attached,
+      mode,
+      ai,
+      web,
+    });
   });
   app.get("/api/file/:id", async (c) => {
     const { attached, files } = current(),

@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, readdirSync, renameSync } from "node:fs";
+import {
+  mkdtempSync,
+  existsSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { check, counts, empty, groups, merge, project } from "./graph.ts";
@@ -12,9 +18,10 @@ import {
   home,
   directory,
 } from "./files.ts";
+import { editorTemplate, saveEditor } from "./editor.ts";
 import { Directory } from "./navigate.ts";
 import { sample } from "../web/sample.ts";
-import { importGedcom } from "./gedcom.ts";
+import { importGedcom, gedcomRepairs } from "./gedcom.ts";
 import { proposal, serveSite } from "./server.ts";
 
 function example() {
@@ -64,8 +71,10 @@ function example() {
 const help = `init [new-folder] [--example]    Create an archive, optionally fictional
 demo                            Explore the fictional family
 serve [folder]                  Local preview of all records
+editor folder new.html [--media]  Make a private, editable offline copy
 validate [folder] [--seal]      Check records and files, optionally save missing hashes
 schema [collection]             Print a single field specification
+repair-gedcom folder [--apply]  Preview missing GEDCOM names and dates or back up and apply
 import file.ged|tree.json [new-folder]
 resume [folder] [people:id|JSON]
 find [folder] [name|JSON]
@@ -85,6 +94,36 @@ export async function run(args: string[]) {
   if (!cmd || cmd === "--help") {
     console.log(help);
     return;
+  }
+  if (cmd === "repair-gedcom") {
+    check(
+      v && (!w || w === "--apply") && args.length === (w ? 3 : 2),
+      "Usage: repair-gedcom folder [--apply]",
+    );
+    const { graph } = load(root);
+    const rows = gedcomRepairs(graph);
+    const preview = rows.map(({ id, name, born, died }) => ({
+      id,
+      name,
+      born,
+      died,
+    }));
+    if (!rows.length || !w) return out({ preview, applied: 0 });
+    const backup = mkdtempSync(join(root, ".before-gedcom-repair-"));
+    for (const q of rows) {
+      const file = q.id + ".json";
+      write(
+        join(backup, file),
+        readFileSync(regular(join(root, "people", file)), "utf8"),
+      );
+      write(join(backup, "updated", file), q);
+    }
+    for (const q of rows) {
+      const file = q.id + ".json";
+      renameSync(join(backup, "updated", file), join(root, "people", file));
+    }
+    load(root);
+    return out({ preview, applied: rows.length, backup });
   }
   if (cmd === "archives") {
     const { archives } = await import("./archives.ts");
@@ -161,14 +200,26 @@ export async function run(args: string[]) {
     );
     return;
   }
-  if (["serve", "demo", "host"].includes(cmd)) {
-    if (!existsSync(join(home, "dist/index.html"))) {
+  if (["serve", "demo", "host", "editor"].includes(cmd)) {
+    if (cmd === "editor")
+      check(v && w && !target, "Usage: editor folder new.html [--media]");
+    if (
+      !existsSync(join(home, "dist/index.html")) ||
+      (["serve", "editor"].includes(cmd) && !existsSync(editorTemplate))
+    ) {
       const r = spawnSync(
         process.platform === "win32" ? "npm.cmd" : "npm",
         ["run", "build:viewer"],
         { cwd: home, stdio: "inherit", shell: process.platform === "win32" },
       );
       check(r.status === 0, "Build failed. Run npm ci first.");
+    }
+    if (cmd === "editor") {
+      saveEditor(load(root), resolve(w), args.includes("--media"));
+      console.log(
+        "Created a private working copy. Keep the latest saved HTML for future edits and merges.",
+      );
+      return;
     }
     if (cmd === "serve" && !existsSync(root) && !v) {
       create(root, empty("My family"));

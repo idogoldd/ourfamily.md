@@ -23,14 +23,16 @@ writeFileSync(
     "\n",
 );
 import { collections, settings } from "../src/files.ts";
+import { translation } from "../src/translate.ts";
 writeFileSync(
   "web/public/records.json",
   JSON.stringify(
     Object.fromEntries(
-      Object.entries({ family: settings, ...collections }).map(([k, s]) => [
-        k,
-        z.toJSONSchema(s, { target: "draft-7" }),
-      ]),
+      Object.entries({
+        family: settings,
+        ...collections,
+        translations: translation,
+      }).map(([k, s]) => [k, z.toJSONSchema(s, { target: "draft-7" })]),
     ),
     null,
     2,

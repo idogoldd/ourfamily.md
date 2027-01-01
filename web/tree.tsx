@@ -1,3 +1,4 @@
+import { LayoutChoice, useConfidence } from "./tree-tools";
 import { ui, isHebrew } from "./language";
 import { beginTreePinch, treeScale } from "./navigation";
 import {
@@ -21,7 +22,7 @@ import {
   Minus,
   Plus,
   Scan,
-  LocateFixed,
+  Search,
   Undo2,
   Network,
   ChartPie,
@@ -51,8 +52,16 @@ export function Tree({
   onFocus,
 
   fan,
+  inline = false,
   switchView,
-}: Props & { fan: boolean; switchView: (view: string) => void }) {
+  findPerson,
+}: Props & {
+  findPerson: (jump: (id: string) => void) => void;
+  inline?: boolean;
+  fan: boolean;
+  switchView: (view: string) => void;
+}) {
+  const evidence = useConfidence(g);
   const [tracing, trace] = useState("");
   const [phone, small] = useState(window.innerWidth < 650);
   const [landscape, setLandscape] = useState(isShortScreen);
@@ -103,11 +112,6 @@ export function Tree({
   useEffect(() => () => window.clearTimeout(hold.current), []);
   const minimum = useRef(0.18);
   const people = useMemo(() => new Map(g.people.map((p) => [p.id, p])), [g]);
-  const sorted = useMemo(
-    () =>
-      fan ? [] : g.people.toSorted((a, b) => a.name.localeCompare(b.name)),
-    [g, fan],
-  );
   const direction = isHebrew() ? -1 : 1;
   const viewport = useRef<HTMLDivElement>(null),
     layer = useRef<HTMLDivElement>(null);
@@ -195,7 +199,7 @@ export function Tree({
     const top = Math.min(...ys) - 94,
       bottom = Math.max(...nodes.map((n) => n.y + (n.via ? 76 : 52)));
     const topPad = focus !== g.root ? 64 : phone ? 44 : 12;
-    const bottomPad = w <= 740 ? 120 : 84;
+    const bottomPad = 72;
     const overview = Math.min(
       1.12,
       (w - (phone ? 16 : 64)) / (right - left + (phone ? 136 : 198)),
@@ -205,16 +209,21 @@ export function Tree({
     const target = nodes.find((n) => n.id === person);
     // Keep labels readable when the tree is many screens wide. Fit always
     // shows the entire drawing, including families outside the main line.
-    const z = opening
-      ? Math.max(phone ? 0.7 : 0.58, overview)
-      : target
-        ? Math.max(1, overview)
-        : overview;
+    const z =
+      inline && target
+        ? phone
+          ? 0.76
+          : 0.66
+        : opening
+          ? Math.max(phone ? 0.7 : 0.58, overview)
+          : target
+            ? Math.max(1, overview)
+            : overview;
     const halfHeight = (h - topPad - bottomPad) / (2 * z);
     const midY = (top + bottom) / 2;
     const startY = target
       ? Math.max(
-          target.y - halfHeight + 72,
+          target.y - halfHeight + (phone ? 245 : 264),
           Math.min(target.y + halfHeight - 90, midY),
         )
       : midY;
@@ -242,12 +251,13 @@ export function Tree({
     paint();
   };
   useLayoutEffect(() => {
-    const openView = () => fit(focus, focus === g.root);
+    const openView = () => (inline ? fit(focus) : fit(focus, focus === g.root));
     const el = viewport.current!,
       ro = new ResizeObserver(openView);
     ro.observe(el);
     openView();
     function wheel(e: WheelEvent) {
+      if (inline && !e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
       if (
@@ -415,82 +425,44 @@ export function Tree({
         ref={hint}
       />
       <div className="treeControls">
-        <div className="treeMode">
-          {chart && pedigree && pedigree.depth > 1 && (
-            <label className="layoutChoice generations">
-              <Layers />
-              <span>
-                {visibleDepth + 1}{" "}
-                <span className="unit">{ui("generations")}</span>
-              </span>
-              <ChevronDown />
-              <select
-                aria-label={ui("Tree depth")}
-                value={automatic ? "auto" : chart.depth}
-                onChange={(e) =>
-                  chooseDepth(
-                    e.target.value === "auto"
-                      ? null
-                      : +e.target.value === pedigree.depth
-                        ? 0
-                        : +e.target.value,
-                  )
-                }
-              >
-                {compact && pedigree.depth > 2 && (
-                  <option value="auto">{ui("Automatic with zoom")}</option>
-                )}
-                {Array.from({ length: pedigree.depth }, (_, i) => (
-                  <option key={i} value={i + 1}>
-                    {i + 2} {ui("generations")}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {!fan && (
-            <label className="layoutChoice">
-              <LocateFixed />
-              <span>{ui("Go to person")}</span>
-              <ChevronDown />
-              <select
-                aria-label={ui("Go to person")}
-                value=""
-                onChange={(e) => {
-                  const id = e.target.value;
-                  if (id === focus) fit(id);
-                  else onFocus(id);
-                }}
-              >
-                <option value="" disabled>
-                  {ui("Go to person")}
-                </option>
-                {sorted.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="layoutChoice">
-            {fan ? <ChartPie /> : <Network />}
-            <span>{ui(fan ? "Fan chart" : "Classic tree")}</span>
-            <ChevronDown />
-            <select
-              aria-label={ui("Tree layout")}
-              value={fan ? "Fan" : "Tree"}
-              onChange={(e) => switchView(e.target.value)}
-            >
-              <option value="Tree">
-                {ui("Classic tree")} · {ui("All relatives and generations")}
-              </option>
-              <option value="Fan">
-                {ui("Fan chart")} · {ui("Parents and their ancestors")}
-              </option>
-            </select>
-          </label>
-        </div>
+        {!inline && (
+          <div className="treeMode">
+            {chart && pedigree && pedigree.depth > 1 && (
+              <label className="layoutChoice generations">
+                <Layers />
+                <span>
+                  {visibleDepth + 1}{" "}
+                  <span className="unit">{ui("generations")}</span>
+                </span>
+                <ChevronDown />
+                <select
+                  aria-label={ui("Tree depth")}
+                  value={automatic ? "auto" : chart.depth}
+                  onChange={(e) =>
+                    chooseDepth(
+                      e.target.value === "auto"
+                        ? null
+                        : +e.target.value === pedigree.depth
+                          ? 0
+                          : +e.target.value,
+                    )
+                  }
+                >
+                  {compact && pedigree.depth > 2 && (
+                    <option value="auto">{ui("Automatic with zoom")}</option>
+                  )}
+                  {Array.from({ length: pedigree.depth }, (_, i) => (
+                    <option key={i} value={i + 1}>
+                      {i + 2} {ui("generations")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {evidence.control}
+            <LayoutChoice value={fan ? "Fan" : "Tree"} onChange={switchView} />
+          </div>
+        )}
         <div className="toolbar">
           <button
             type="button"
@@ -499,9 +471,16 @@ export function Tree({
           >
             <Minus />
           </button>
-          <span className="scaleReading" dir="ltr">
-            {Math.round(scale * 100)}%
-          </span>
+          <button
+            type="button"
+            className="atlas-fit"
+            aria-label={ui("Fit tree")}
+            title={ui("Fit tree") + " · " + Math.round(scale * 100) + "%"}
+            onClick={resetCamera}
+          >
+            <Scan />
+            <span>{ui("Fit tree")}</span>
+          </button>
           <button
             type="button"
             aria-label={ui("Zoom in")}
@@ -511,11 +490,13 @@ export function Tree({
           </button>
           <button
             type="button"
-            aria-label={ui("Fit tree")}
-            title={ui("Fit tree")}
-            onClick={resetCamera}
+            title={ui("Go to person")}
+            aria-label={ui("Go to person")}
+            onClick={() =>
+              findPerson((id) => (id === focus ? fit(id) : onFocus(id)))
+            }
           >
-            <Scan />
+            <Search />
           </button>
         </div>
       </div>
@@ -566,6 +547,7 @@ export function Tree({
       <div className="worldTree" ref={layer}>
         {chart ? (
           <Fan
+            matches={evidence.ids}
             chart={chart}
             pick={pick}
             scale={scale}
@@ -582,6 +564,11 @@ export function Tree({
                 <g
                   key={i}
                   transform={direction < 0 ? "scale(-1 1)" : undefined}
+                  opacity={
+                    evidence.ids && !members.some((id) => evidence.ids!.has(id))
+                      ? 0.18
+                      : 1
+                  }
                   data-tone={tone}
                   data-trace={roles ? members.includes(tracing) : undefined}
                   style={{ strokeWidth: Math.max(2, 1.15 / scale) }}
@@ -632,7 +619,14 @@ export function Tree({
                     className={
                       "person" +
                       (id === focus ? " chosen" : "") +
-                      (tentative(p) ? " possible" : "")
+                      (tentative(p)
+                        ? p.status === "likely"
+                          ? " likely"
+                          : " possible"
+                        : "")
+                    }
+                    data-muted={
+                      (evidence.ids && !evidence.ids.has(id)) || undefined
                     }
                     data-id={id}
                     onClick={() => pick("person", id)}
@@ -650,10 +644,12 @@ export function Tree({
                         {role.weak ? " ?" : ""}
                       </small>
                     ) : (
-                      <small dir="ltr" title={years(p)}>
-                        {phone && !p.born && !p.died
-                          ? "?–?"
-                          : years(p).replace(/ – /g, "–")}
+                      <small dir="auto">
+                        {p.born || p.died
+                          ? years(p).replace(/ – /g, "–")
+                          : "alternate" in p
+                            ? String(p.alternate)
+                            : ""}
                       </small>
                     )}
                   </button>

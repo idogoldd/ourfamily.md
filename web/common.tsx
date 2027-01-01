@@ -1,3 +1,4 @@
+import { inlineParts } from "../src/display";
 import { statusText } from "./event-display";
 import { ui } from "./language";
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +11,11 @@ export type Selection = {
 export type Pick = (kind: Selection["kind"], id: string) => void;
 export type Props = {
   g: Graph;
+  showTimeline?: (id: string) => void;
+  editPerson?: (id: string, field?: string) => void;
+  mentions?: (text: string, ids?: string[]) => { text: string; id?: string }[];
   portraits: Map<string, string>;
+  noteImages?: Record<string, string[]>;
   sourceImages: Map<string, string>;
   sources: Map<string, Graph["sources"][number]>;
   pick: Pick;
@@ -40,9 +45,11 @@ export function years(p: Person) {
     return (
       (/^before |לפני |^עד /i.test(s)
         ? "< "
-        : /בערך|בקירוב|משוער|about|circa|^c[.]|[0-9]–[0-9]/i.test(s)
-          ? "c. "
-          : "") + yr
+        : /^(after |אחרי )/.test(s)
+          ? "> "
+          : /בערך|בקירוב|משוער|about|circa|^c[.]|[0-9]–[0-9]/i.test(s)
+            ? "c. "
+            : "") + yr
     );
   };
   return dates({ ...p, born: short(p.born), died: short(p.died) });
@@ -52,6 +59,9 @@ export function setStaticFiles(g: Graph) {
   for (const m of g.media) if (m.filename) staticFiles.set(m.id, m.filename);
 }
 export function file(_fid: string, id: string, preview = false) {
+  if (id.startsWith("data:image/jpeg;base64,")) return id;
+  if (typeof window !== "undefined" && window.sessionAtlas)
+    return window.sessionAtlas.images[id] || "";
   const filename = staticFiles.get(id);
   if (filename)
     return "./files/" + id + "/" + (preview ? "preview.webp" : filename);
@@ -75,8 +85,20 @@ export const label = (r: Graph["relationships"][number], id: string) =>
           ? "Niece or nephew"
           : "Aunt or uncle"
         : r.kind;
+// Records are written by hand in ordinary files, and researchers mark the
+// finding inside a paragraph of reasoning the way they would anywhere else.
+// Render that emphasis instead of showing the asterisks. Bold and italic
+// only, built as elements rather than markup, so nothing in an archive can
+// inject HTML. Text without emphasis is returned unchanged.
+export function emphasis(text: string) {
+  const segments = inlineParts(text);
+  if (segments.length === 1 && !segments[0].tag) return text;
+  return segments.map(({ tag: Tag, text }, i) =>
+    Tag ? <Tag key={i}>{text}</Tag> : text,
+  );
+}
 export const tentative = (r: { status?: string }) =>
-  r.status === "possible" || r.status === "disputed";
+  r.status === "likely" || r.status === "possible" || r.status === "disputed";
 export function Brand() {
   return (
     <a href="/" className="brand" aria-label={ui("Homepage")}>

@@ -1,9 +1,10 @@
 import { globeRadius, rotateGlobe, zoomGlobe, wheelAction } from "./navigation";
-import { participantLabels } from "./event-display";
+import { eventSubjects } from "./event-display";
 import { ui, isHebrew } from "./language";
 import { useEffect, useRef, useState } from "react";
 import {
   geoDistance,
+  geoEquirectangular,
   geoGraticule10,
   geoOrthographic,
   geoPath,
@@ -26,6 +27,7 @@ export function Globe({ g, pick }: Props) {
   const surface = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     pins = useRef<HTMLDivElement>(null);
+  const [flat, setFlat] = useState(false);
   const [query, setQ] = useState(""),
     [view, setView] = useState<"places" | "journeys">("places");
   const people = new Map(g.people.map((p) => [p.id, p]));
@@ -77,11 +79,17 @@ export function Globe({ g, pick }: Props) {
       r = globeRadius(w, h, k),
       x = w / 2,
       y = h / 2;
-    const projection = geoOrthographic()
-      .rotate([-lng, -lat])
-      .translate([x, y])
-      .scale(r)
-      .precision(0.36);
+    const projection = flat
+      ? geoEquirectangular()
+          .translate([x, y])
+          .scale(
+            Math.max(1, Math.min((w - 24) / (2 * Math.PI), (h - 52) / Math.PI)),
+          )
+      : geoOrthographic()
+          .rotate([-lng, -lat])
+          .translate([x, y])
+          .scale(r)
+          .precision(0.36);
     const path = geoPath(projection, ctx);
     const sphere = { type: "Sphere" } as const;
     const ocean = ctx.createRadialGradient(
@@ -131,7 +139,7 @@ export function Globe({ g, pick }: Props) {
     path(sphere);
     ctx.fillStyle = shade;
     ctx.fill();
-    if (k < 1.4) {
+    if (!flat && k < 1.4) {
       ctx.beginPath();
       ctx.arc(x, y, r + 10, 0, Math.PI * 2);
       ctx.strokeStyle = "#8a623e66";
@@ -165,33 +173,65 @@ export function Globe({ g, pick }: Props) {
         Number(b.id === active.current) - Number(a.id === active.current),
     )) {
       const coords = projection(dot.point);
-      if (!coords || geoDistance([lng, lat], dot.point) > Math.PI / 2) continue;
-      const [dx, dy] = coords;
-      if (dx < 0 || dy < 0 || dx > w || dy > h) continue;
-      if (used.some((p) => Math.hypot(dx - p[0], dy - p[1]) < 24)) {
-        ctx.fillStyle = "#a74530";
-        ctx.beginPath();
-        ctx.arc(dx, dy, 2, 0, Math.PI * 2);
-        ctx.fill();
+      if (
+        !coords ||
+        (!flat && geoDistance([lng, lat], dot.point) > Math.PI / 2)
+      )
         continue;
+      const [px, py] = coords;
+      if (px < 0 || py < 0 || px > w || py > h) continue;
+      // Preserve the geographic anchor, fanning out only the hit targets.
+      let dx = px,
+        dy = py;
+      const gap = w < 740 || h < 520 ? 27 : 33;
+      for (let i = 0; i < 420; i++) {
+        if (
+          dx >= 18 &&
+          dx <= w - 18 &&
+          dy >= 18 &&
+          dy <= h - 18 &&
+          !(dy < 54 && (isHebrew() ? dx < 155 : dx > w - 155)) &&
+          !used.some(
+            ([a, b]) => Math.abs(a - dx) < gap && Math.abs(b - dy) < gap,
+          )
+        )
+          break;
+        const radius = gap * (1 + Math.floor(i / 16)),
+          angle = ((i % 16) * Math.PI) / 8;
+        dx = px + radius * Math.cos(angle);
+        dy = py + radius * Math.sin(angle);
       }
-      used.push(coords);
+      if (dx !== px || dy !== py) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(dx, dy);
+        ctx.strokeStyle = "#fff6dcb0";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.strokeStyle = "#6a3d2c";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = "#a74530";
+        ctx.fill();
+      }
+      used.push([dx, dy]);
       visible.add(dot.id);
       const pin = pins.current!.children[dots.indexOf(dot)] as HTMLElement;
+      pin.style.setProperty("--hit", String(gap - 1) + "px");
+      pin.dataset.side = dx > w / 2 ? "left" : "right";
+      pin.style.setProperty(
+        "--label-width",
+        Math.max(65, (dx > w / 2 ? dx : w - dx) - 20) + "px",
+      );
       pin.style.transform =
         "translate(" +
         Math.round(dx - 20) +
         "px," +
         Math.round(dy - 20) +
         "px)";
-      pin.dataset.label = String(
-        (used.length < 5 &&
-          !used
-            .slice(0, -1)
-            .some((p) => Math.hypot(p[0] - dx, p[1] - dy) < 84) &&
-          dx < w - 86) ||
-          dot.id === active.current,
-      );
+      pin.dataset.label = String(dot.id === active.current);
     }
     dots.forEach((d, i) => {
       (pins.current!.children[i] as HTMLElement).hidden = !visible.has(d.id);
@@ -213,7 +253,25 @@ export function Globe({ g, pick }: Props) {
           coordinates: dots.map((d) => d.point),
         })
       : [10, 25];
-    position.current = { lng: center[0] || 0, lat: center[1] || 0, k: 1 };
+    // Prefer a hemisphere that includes all known places. If none exists,
+    // maximize the visible count. The flat map always includes both sides.
+    let best: Pt = [center[0] || 0, center[1] || 0],
+      score = -Infinity;
+    const origin = best;
+    for (let lon = -180; lon <= 175; lon += 5)
+      for (let lat = -90; lat <= 90; lat += 5) {
+        const test: Pt = [lon, lat];
+        const distances = dots.map((d) => geoDistance(test, d.point));
+        const value =
+          8 * distances.filter((d) => d < 1.53).length -
+          Math.max(0, ...distances) -
+          0.38 * geoDistance(test, origin);
+        if (value > score) {
+          score = value;
+          best = test;
+        }
+      }
+    position.current = { lng: best[0], lat: best[1], k: 1 };
     active.current = "";
     draw();
   };
@@ -236,6 +294,10 @@ export function Globe({ g, pick }: Props) {
   function go(point: Pt, id: string) {
     cancelAnimationFrame(frame.current);
     active.current = id;
+    if (flat) {
+      draw();
+      return;
+    }
     const start = { ...position.current },
       now = performance.now(),
       delta = ((point[0] - start.lng + 540) % 360) - 180;
@@ -261,6 +323,7 @@ export function Globe({ g, pick }: Props) {
     reset();
     let previousScale = 0;
     function wheel(e: WheelEvent) {
+      if (flat) return;
       if (e.target instanceof Element && e.target.closest(".toolbar")) return;
       e.preventDefault();
       if (previousScale) return;
@@ -296,17 +359,18 @@ export function Globe({ g, pick }: Props) {
       cancelAnimationFrame(pending.current);
       pending.current = 0;
     };
-  }, [g]);
+  }, [g, flat]);
   const end = (e: React.PointerEvent) => pointers.current.delete(e.pointerId);
   return (
     <section className="atlas">
       <div
         ref={surface}
         className="planet"
+        data-flat={flat}
         tabIndex={0}
         aria-label={ui("Family globe")}
         onKeyDown={(e) => {
-          if (e.target !== e.currentTarget) return;
+          if (flat || e.target !== e.currentTarget) return;
           switch (e.key) {
             case "ArrowLeft":
               rotate(48, 0);
@@ -336,7 +400,7 @@ export function Globe({ g, pick }: Props) {
           e.preventDefault();
         }}
         onPointerDown={(e) => {
-          if ((e.target as Element).closest("button")) return;
+          if (flat || (e.target as Element).closest("button")) return;
           cancelAnimationFrame(frame.current);
           e.currentTarget.setPointerCapture(e.pointerId);
           pointers.current.set(e.pointerId, [e.clientX, e.clientY]);
@@ -368,7 +432,7 @@ export function Globe({ g, pick }: Props) {
           )}
         />
         <div ref={pins} className="pins">
-          {dots.map((d) => (
+          {dots.map((d, i) => (
             <button
               type="button"
               key={d.id}
@@ -379,29 +443,44 @@ export function Globe({ g, pick }: Props) {
                 pick("place", d.id);
               }}
             >
+              <b aria-hidden="true">{i + 1}</b>
               <span dir="auto">{d.name}</span>
             </button>
           ))}
         </div>
-        <div className="toolbar">
-          <button
-            type="button"
-            aria-label={ui("Zoom out")}
-            onClick={() => zoom(0.75)}
-          >
-            <Minus />
-          </button>
-          <button
-            type="button"
-            aria-label={ui("Zoom in")}
-            onClick={() => zoom(1.5)}
-          >
-            <Plus />
-          </button>
-          <button type="button" aria-label={ui("Reset globe")} onClick={reset}>
-            <Scan />
-          </button>
-        </div>
+        <button
+          className="worldChoice"
+          type="button"
+          aria-pressed={flat}
+          onClick={() => setFlat(!flat)}
+        >
+          {ui(flat ? "Show globe" : "World map")} · {dots.length}
+        </button>
+        {!flat && (
+          <div className="toolbar">
+            <button
+              type="button"
+              aria-label={ui("Zoom out")}
+              onClick={() => zoom(0.75)}
+            >
+              <Minus />
+            </button>
+            <button
+              type="button"
+              aria-label={ui("Reset globe")}
+              onClick={reset}
+            >
+              <Scan />
+            </button>
+            <button
+              type="button"
+              aria-label={ui("Zoom in")}
+              onClick={() => zoom(1.5)}
+            >
+              <Plus />
+            </button>
+          </div>
+        )}
       </div>
       <div className="index">
         <div className="indexHead">
@@ -411,7 +490,7 @@ export function Globe({ g, pick }: Props) {
               aria-pressed={view === "places"}
               onClick={() => setView("places")}
             >
-              {ui("Places")}
+              {ui("Places")} · {places.length}
             </button>
             {journeys.length > 0 && (
               <button
@@ -455,7 +534,14 @@ export function Globe({ g, pick }: Props) {
                   }}
                 >
                   <div>
-                    <strong dir="auto">{p.name}</strong>
+                    <strong dir="auto">
+                      {p.lat != null && (
+                        <b className="pinIndex">
+                          {dots.findIndex((d) => d.id === p.id) + 1}
+                        </b>
+                      )}
+                      {p.name}
+                    </strong>
                     <small>
                       {p.country && (
                         <>
@@ -471,27 +557,39 @@ export function Globe({ g, pick }: Props) {
                 </button>
               ))
           : journeys.map(({ from, to, e }) => (
-              <button
-                type="button"
-                className="row"
-                key={e.id}
-                onClick={() => {
-                  go(to.point, e.id);
-                  pick("event", e.id);
-                }}
-              >
-                <div>
+              <div className="row journeyEntry" key={e.id}>
+                <button
+                  type="button"
+                  className="journeyLink"
+                  onClick={() => {
+                    go(to.point, e.id);
+                    pick("event", e.id);
+                  }}
+                >
                   <strong>
                     <bdi>{from.name}</bdi> {isHebrew() ? "←" : "→"}{" "}
                     <bdi>{to.name}</bdi>
                   </strong>
-                  <small>
-                    {[when(e), ...participantLabels(e, people)].join(" · ")}{" "}
-                    <Confidence status={e.status} />
-                  </small>
-                </div>
-                <ArrowUpRight />
-              </button>
+                  <ArrowUpRight />
+                </button>
+                <small>
+                  {when(e)}{" "}
+                  {eventSubjects(e, people).map(({ id, name }) => (
+                    <span key={id}>
+                      {" "}
+                      ·{" "}
+                      <button
+                        className="profileMention"
+                        type="button"
+                        onClick={() => pick("person", id)}
+                      >
+                        <bdi>{name}</bdi>
+                      </button>
+                    </span>
+                  ))}{" "}
+                  <Confidence status={e.status} />
+                </small>
+              </div>
             ))}
         {!places.length && (
           <p>{ui("Add event locations to see where your family lived.")}</p>

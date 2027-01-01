@@ -1,4 +1,6 @@
 // Deliberately conservative subset. Preserve the input as a private original and report every unmapped tag.
+import { isUnnamed } from "./display.ts";
+import type { Graph } from "./graph.ts";
 import { parseGedcom, type TreeNode } from "read-gedcom";
 import { createHash } from "node:crypto";
 import { empty, merge, check, type Entry } from "./graph.ts";
@@ -21,6 +23,13 @@ function date(original: string): Entry["when"] {
           ? "after"
           : "on";
   return { original, normalized: { kind, date } };
+}
+// Born and died are the short fields the tree and profiles display.
+function shown(original?: string | null) {
+  if (!original) return;
+  const n = date(original)?.normalized;
+  if (!n || !("date" in n)) return original;
+  return (n.kind === "on" ? "" : n.kind + " ") + n.date;
 }
 const kinds: Record<string, string> = {
   BIRT: "birth",
@@ -51,6 +60,11 @@ export function importGedcom(bytes: Uint8Array) {
     const c = n.children.find((c) => c.tag === tag);
     return c ? take(c).value : null;
   }
+  const dated = (n: TreeNode, tag: string) =>
+    n.children
+      .filter((c) => c.tag === tag)
+      .flatMap((c) => c.children)
+      .find((c) => c.tag === "DATE" && c.value?.trim())?.value;
   const header = select(root, "HEAD")[0];
   check(
     header && select(root, "TRLR").length === 1,
@@ -151,12 +165,16 @@ export function importGedcom(bytes: Uint8Array) {
       value: n.pointer,
     });
     const names = select(n, "NAME")
-      .filter((c) => c.value)
+      .filter((c) => c.value?.replaceAll("/", "").trim())
       .map((c) => ({ value: c.value!, kind: "original", sources: refs(c) }));
     g.people.push({
       id,
-      name: names[0]?.value.replaceAll("/", "").trim() || n.pointer,
+      name:
+        names.map((n) => n.value.replaceAll("/", "").trim()).find(Boolean) ||
+        "Unknown person",
       names,
+      born: shown(dated(n, "BIRT")),
+      died: shown(dated(n, "DEAT")),
       life: "unknown",
       status: "reported",
       sources: refs(n),
@@ -209,4 +227,50 @@ export function importGedcom(bytes: Uint8Array) {
   }
   root.children.forEach(walk);
   return { graph: merge(empty(g.title), g), unmapped, version, source, digest };
+}
+
+// Only original importer records are eligible. Never promote a private event
+// into the fields of a published profile or replace a manually supplied date.
+export function gedcomRepairs(graph: Graph) {
+  const events = new Map<
+    string,
+    Partial<Record<"born" | "died", Set<string>>>
+  >();
+  for (const e of graph.events) {
+    const kind =
+      e.kind === "birth" ? "born" : e.kind === "death" ? "died" : null;
+    const id = e.people[0];
+    if (
+      !kind ||
+      e.people.length !== 1 ||
+      !id ||
+      !e.id.startsWith(id.split("-line")[0] + "-line")
+    )
+      continue;
+    const value = shown(e.when?.original);
+    if (!value) continue;
+    const dates = events.get(id) || {};
+    (dates[kind] ??= new Set()).add(value);
+    events.set(id, dates);
+  }
+  return graph.people.flatMap((p) => {
+    if (!/^ged-[a-f0-9]{16}-line\d+$/.test(p.id)) return [];
+    const copy = { ...p };
+    if (isUnnamed(p) && p.name !== "Unknown person") {
+      copy.name =
+        p.names?.map((n) => n.value.replaceAll("/", "").trim()).find(Boolean) ||
+        "Unknown person";
+      if (p.names)
+        copy.names = p.names.filter((n) => n.value.replaceAll("/", "").trim());
+    }
+    const dates = events.get(p.id);
+    if (!p.published)
+      for (const key of ["born", "died"] as const) {
+        const values = dates?.[key];
+        if (!p[key] && values?.size === 1) copy[key] = [...values][0];
+      }
+    return copy.name === p.name && copy.born === p.born && copy.died === p.died
+      ? []
+      : [copy];
+  });
 }
