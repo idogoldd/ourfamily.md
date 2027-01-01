@@ -1,3 +1,4 @@
+import { activeEvents } from "./event-display";
 import { portraitIndex, isImage } from "./catalog";
 import {
   ui,
@@ -183,7 +184,11 @@ function Explorer({
   data: Data;
   language: React.ReactNode;
 }) {
-  const { graph: g, site, mode } = data;
+  const { graph, site, mode } = data;
+  const g = useMemo(
+    () => ({ ...graph, events: activeEvents(graph.events) }),
+    [graph],
+  );
   const [panel, open] = useState(""),
     [target, person] = useState(""),
     [draft, write] = useState(""),

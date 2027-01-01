@@ -70,6 +70,7 @@ export const schemas = {
   }),
   events: z.strictObject({
     ...cited,
+    mergedInto: key.optional(),
     people: ids,
     kind: line,
     date: line.optional(),
@@ -299,6 +300,23 @@ export function merge(old: Graph, input: unknown): Graph {
       refs(n.sources, sources, row.id);
       if (n.when) validDate(n.when);
     }
+  const eventRecords = new Map(g.events.map((e) => [e.id, e]));
+  const checkedEvents = new Set<string>();
+  for (const event of g.events) {
+    const path = new Set<string>();
+    let current = event;
+    while (current.mergedInto && !checkedEvents.has(current.id)) {
+      check(!path.has(current.id), "Event merge cycle at " + current.id);
+      path.add(current.id);
+      const target = eventRecords.get(current.mergedInto);
+      check(
+        target,
+        "Missing merged event " + current.mergedInto + " on " + current.id,
+      );
+      current = target;
+    }
+    for (const id of path) checkedEvents.add(id);
+  }
   for (const e of g.events) {
     for (const r of e.roles || [])
       check(
@@ -435,6 +453,7 @@ export function project(g: Graph, warnings: string[] = []): Graph {
   out.places = g.places.filter((p) => keep(p, "places", [])).map(names);
   out.sources = g.sources.filter((s) => keep(s, "sources", []));
   out.events = g.events
+    .filter((e) => !e.mergedInto)
     .filter((e) =>
       keep(e, "events", [
         [

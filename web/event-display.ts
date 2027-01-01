@@ -342,3 +342,8 @@ export function shareCitation(m: Graph["media"][number], events: Entry[]) {
     );
   });
 }
+
+// Keep superseded records in the archive while showing only active events.
+export function activeEvents(events: Entry[]): Entry[] {
+  return events.filter((event) => !event.mergedInto);
+}
