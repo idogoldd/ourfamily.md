@@ -23,6 +23,7 @@ type Data = {
   };
   graph: Graph;
   translations?: Wording;
+  dictionary?: import("../src/translate").Translations;
   attached: string[];
   mode: "static";
   site: { accent: string };
@@ -39,7 +40,7 @@ export function Explorer({
   const { site, mode } = data;
   const hebrew = isHebrew();
   const g = useMemo(
-    () => displayGraph(data.graph, data.translations),
+    () => displayGraph(data.graph, data.translations, data.dictionary),
     [data, hebrew],
   );
 

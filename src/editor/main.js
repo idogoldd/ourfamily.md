@@ -62,7 +62,7 @@ if (readonly) document.documentElement.classList.add("readonly-branch");
 let scope = ["#all", "#core"].includes(location.hash)
   ? location.hash.slice(1)
   : "focus";
-const unnamed = () => false,
+const unnamed = FamilyTools.isUnnamed,
   color = () => "#557f6a";
 const isHe = (s) => /[א-ת]/.test(s);
 const alt = (q) =>
@@ -202,11 +202,13 @@ const pairView = (() => {
       mentionGraph = g;
       mentionTranslations = translations;
     }
-    return mentionIndex(text, ids)
-      .map((part) =>
-        part.id ? profileLink(part.id, part.text) : esc(part.text),
-      )
-      .join("");
+    return richText.render(text, (chunk) =>
+      mentionIndex(chunk, ids)
+        .map((part) =>
+          part.id ? profileLink(part.id, part.text) : esc(part.text),
+        )
+        .join(""),
+    );
   }
   function participants(ids = []) {
     const people = [...new Set(ids)].map(p).filter(Boolean);
@@ -252,6 +254,8 @@ const pairView = (() => {
     const l = Kin.locale(displayCode),
       value = record(q, k, l);
     if (!value || bilingual.lookup(q, k, displayCode)) return value;
+    if (displayCode === "he" && FamilyTools.localDate(value, true) !== value)
+      return FamilyTools.localDate(value, true);
     return l.ui[value] || l.format?.(value, (x) => l.ui[x] || x) || value;
   }
   function dates(q) {
@@ -317,7 +321,7 @@ const pairView = (() => {
       );
       const info = [
         role !== name ? role : "",
-        unnamed(q) ? translate("＋ Add name") : dates(q),
+        unnamed(q) && !readonly ? translate("＋ Add name") : dates(q),
       ].filter(Boolean);
       const html = `<button class="person" data-act="person:${esc(q.id)}">${pictures.head(q.id) || '<span class="monogram" aria-hidden="true">' + esc(name.charAt(0)) + "</span>"}<div data-copy><b dir="auto">${esc(name)}</b><small>${info.map((x) => "<bdi>" + esc(x) + "</bdi>").join(" · ")}</small></div></button>`;
       return { name, names, index, html };
@@ -363,7 +367,7 @@ const pairView = (() => {
     return nameIn(q, code);
   }
   function secondary(q) {
-    if (unnamed(q)) return tUI("＋ Add name");
+    if (unnamed(q)) return readonly ? "" : tUI("＋ Add name");
     const other = code === "he" ? "en" : "he";
     if (
       bilingual.lookup(q, "name", other) ||
@@ -470,8 +474,7 @@ const pairView = (() => {
     return personId(el);
   }
   function open(id) {
-    if (unnamed(p(id)) && start.branch?.mode !== "reader") form(id, "", true);
-    else profile(id);
+    profile(id);
   }
   const selected = Kin.bind(main, { identify, open, change: paint });
   function init(layout, family) {
@@ -610,6 +613,7 @@ const pairView = (() => {
           id: edge.link.id,
           d: drawEdge(edge),
           weak: Kin.uncertain(edge.link),
+          likely: edge.link.status === "likely",
         })),
       );
     else rowLinks();
@@ -1113,6 +1117,11 @@ function render(v = view) {
   if (view === "tree") {
     tree();
     workspace.mount();
+    const panel = $("#tree-panel");
+    if (panel) {
+      confidence.mount(panel);
+      network.mount(panel);
+    }
   } else {
     if (view === "list") people();
     else stories();
@@ -1125,6 +1134,7 @@ function tree() {
   return workspace.renderDiagram();
 }
 function bindScene() {
+  let moving = null;
   let drag = null,
     skip = false;
   const touches = new Map();
@@ -1132,9 +1142,11 @@ function bindScene() {
     ignore = false;
   scene.onpointerdown = (e) => {
     if (e.target.closest("a,.controls,.addslot") || e.button !== 0) return;
+    moving = e.target.closest(".network-node");
     if (!touches.size) ignore = false;
     touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (touches.size === 2) {
+      moving = null;
       const [[a, b], [c, d]] = [...touches.values()];
       pinch = Math.max(1, Math.hypot(a - c, b - d));
       drag = null;
@@ -1176,6 +1188,12 @@ function bindScene() {
     ignore = true;
     scene.setPointerCapture(e.pointerId);
     scene.classList.add("drag");
+    if (moving && scene.moveNode) {
+      scene.moveNode(moving, e.clientX - drag[2], e.clientY - drag[3]);
+      drag[2] = e.clientX;
+      drag[3] = e.clientY;
+      return;
+    }
     tx = e.clientX - drag[0];
     ty = e.clientY - drag[1];
     pose();
@@ -1209,6 +1227,7 @@ function bindScene() {
 
 function pose() {
   workspace.adapt();
+  network.labels();
   if ($("#map"))
     $("#map").style.setProperty(
       "--wire",
@@ -1263,6 +1282,7 @@ function openBox(title, body) {
   FamilyControls.close();
   dialog.innerHTML = `<div class="bar row between"><span class="eyebrow">${esc(title)}</span>${action("close", "", "close", "", "Close")}</div>${body}`;
   pairView.ui(dialog);
+  richText.attach(dialog);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
@@ -1352,7 +1372,7 @@ function profile(id) {
   const details = spellings
     .map(
       (n) =>
-        `<div class="nameRow"><b dir="auto">${esc(n.value)}</b><small>${esc(n.kind)}</small></div>`,
+        `<div class="nameRow"><b dir="auto">${esc(n.value)}</b><small>${esc(pairView.translate(n.kind))}</small></div>`,
     )
     .join("");
   const life = [
@@ -1384,7 +1404,7 @@ function profile(id) {
 
  ${branchFiles.loose(id)}
   ${details ? `<section><h3>Names &amp; spellings</h3>${details}</section>` : ""}
- <section><h3>Family</h3>${rows.map(([rid, k, status]) => `<button class="link" data-act="person:${rid}">${showName(rid)}<span>${esc(pairView.translate(k[0].toUpperCase() + k.slice(1)))}${["possible", "disputed"].includes(status) ? " · " + status : ""} ›</span></button>`).join("") || '<p class="muted">No connections recorded.</p>'}</section>
+ <section><h3>Family</h3>${rows.map(([rid, k, status]) => `<button class="link" data-act="person:${rid}">${showName(rid)}<span>${esc(pairView.translate(k[0].toUpperCase() + k.slice(1)))}${status ? " · " + esc(confidence.level(status)) : ""} ›</span></button>`).join("") || '<p class="muted">No connections recorded.</p>'}</section>
  ${stories.length ? `<section><h3>Stories &amp; events</h3>${stories.map((e) => pairView.narrative(e) + library.strip(pictures.linked(e.id)) + pictures.add(id, e.id)).join("")}</section>` : ""}
  <details open><summary>Sources for this profile &amp; its connections</summary>${sources.map((s) => pairView.source(s, true)).join("")}</details>
  </div>`,
@@ -1455,15 +1475,17 @@ function form(id, relation = "parent", edit = false, joint = "") {
  <div id="fields" class="fields">
  ${input("Display name · English or Hebrew", "display", unnamed(q) ? "" : q?.name, "A first name is enough")}
  ${genderField.markup(q)}
+ ${confidence.person(q)}
  ${input(edit ? "Additional Hebrew name · optional" : "Hebrew name · optional", "he", "", "שם בעברית")}
  ${input(edit ? "Add a previous name or spelling" : "Previous name or other spelling", "variant", "", "Enter exactly as remembered")}
  ${edit && q?.names?.length ? `<details><summary>Names already preserved</summary>${q.names.map((n) => `<p dir="auto">${esc(n.value)} · ${esc(n.kind)}</p>`).join("")}</details>` : ""}
  <div class="two">${input("Birth date or year", "born", q?.born, "Even an estimate")}${input("Birthplace", "town", edit ? town : "", "City or country")}</div>
  <details ${edit || q?.died || q?.summary ? "open" : ""}><summary>Life story &amp; dates</summary><div class="fields">${input("Death date, if known", "died", q?.died)}${area(edit && pairView.record(q, "summary") !== q.summary && q.summary ? "Profile notes (original wording)" : "Profile notes", "summary", q?.summary, "Stories, languages, places or questions")}</div></details>
  </div>
+ ${confidence.relations(q)}
  ${bilingual.hint()}
  ${input("Source · optional", "cite", "", "Who told you, or which record?")}
- <div class="muted">${"After editing, choose Save copy and open that new file next time."} New information is marked as reported.</div>
+ <div class="muted">${"After editing, choose Save copy and open that new file next time."}</div>
  <div class="error" role="alert"></div><button id="saveform" class="primary" type="submit">${edit ? "Save profile" : "Add relative"}</button>
  </form>`,
   );
@@ -1473,7 +1495,11 @@ function form(id, relation = "parent", edit = false, joint = "") {
     val = (k) => el(k)?.value?.trim() || "";
   const initialFields = () =>
     JSON.stringify(
-      [...new FormData(f)].filter(([k]) => !["gender", "cite"].includes(k)),
+      [...new FormData(f)].filter(
+        ([k]) =>
+          !["gender", "cite", "confidence"].includes(k) &&
+          !k.startsWith("link:"),
+      ),
     );
   const originalFields = edit ? initialFields() : null;
   function shared() {
@@ -1562,9 +1588,22 @@ function form(id, relation = "parent", edit = false, joint = "") {
         (edit
           ? val("gender") !== el("gender").dataset.initial
           : val("gender") !== "non");
-      const onlyGender =
-        edit && genderChanged && initialFields() === originalFields;
-      if (onlyGender && !val("cite")) delta = {};
+      // A confidence decision by itself is not a new piece of testimony.
+      const ratingOnly = edit && initialFields() === originalFields;
+      const linkChanges = edit
+        ? confidence.changes(q, val, val("cite") ? sources : [])
+        : [];
+      if (ratingOnly) {
+        const profileChange =
+          val("confidence") && val("confidence") !== q.status;
+        if (!val("cite")) delta = {};
+        if (profileChange || (val("cite") && !linkChanges.length)) {
+          const revised = { ...q };
+          if (profileChange) revised.status = val("confidence");
+          if (val("cite")) revised.sources = [...(q.sources || []), sid];
+          delta.people = [revised];
+        }
+      }
       if (genderChanged)
         delta.notes = [
           genderField.record(
@@ -1573,7 +1612,7 @@ function form(id, relation = "parent", edit = false, joint = "") {
             delta.sources ? sources : [],
           ),
         ];
-      if (!old && !onlyGender) {
+      if (!old && !ratingOnly) {
         const value = val("display") || val("he");
         if (!value) throw Error("Enter at least one name.");
         const match = g.people.find(
@@ -1607,7 +1646,7 @@ function form(id, relation = "parent", edit = false, joint = "") {
         addName(val("he"), "Hebrew name");
         addName(val("variant"), "Other name");
         alias.delete(value);
-        item.status = "reported";
+        if (val("confidence")) item.status = val("confidence");
         item.name = value;
         item.names = names;
         item.aliases = [...alias];
@@ -1666,7 +1705,7 @@ function form(id, relation = "parent", edit = false, joint = "") {
             to,
             kind,
             sources,
-            status: "reported",
+            status: val("newLinkConfidence") || "reported",
           });
         };
         if (["child", "niece", "ward"].includes(kind))
@@ -1691,6 +1730,7 @@ function form(id, relation = "parent", edit = false, joint = "") {
             throw Error("That would make someone their own ancestor.");
         }
       }
+      if (linkChanges.length) delta.relationships = linkChanges;
       const overrides = [];
       const person = delta.people?.[0];
       if (person && val("he") && bilingual.language(person.name) === "en")

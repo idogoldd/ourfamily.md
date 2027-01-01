@@ -18,7 +18,10 @@ const bilingual = (() => {
   }
   function lookup(item, field, code) {
     const entry = translations[key(item.id, field, code)];
-    return entry?.source === item[field] ? entry : null;
+    if (entry?.source === item[field]) return entry;
+    const source = item[field];
+    const text = FamilyTools.dictionaryText(source, start.dictionary?.[code]);
+    return text && text !== source ? { source, text, manual: true } : null;
   }
   function apply(edits) {
     const next = { ...translations };

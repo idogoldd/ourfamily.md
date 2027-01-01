@@ -7,6 +7,15 @@
         .map((line) => line.split("|")),
     );
   const he = table(`
+Unknown person|אדם לא ידוע
+original|מקור
+original name|שם מקורי
+Reported name|שם שנמסר בעדות
+Other name|שם נוסף
+Display name|שם לתצוגה
+birth|לידה
+death|פטירה
+likely|כמעט ודאי
 Centered tree|עץ ממוקד
 Use the tree settings for the fan. Open Atlas for the globe, Timeline for events or Sources for records from the top bar.|תצוגת המניפה נמצאת בהגדרות העץ. בסרגל העליון אפשר לבחור באטלס למפת המשפחה, בציר הזמן לאירועים או במקורות למסמכים.
 Family tree|אילן יוחסין

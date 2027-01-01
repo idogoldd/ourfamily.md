@@ -111,6 +111,15 @@ globalThis.FamilyExchange = (() => {
       check(Array.isArray(ids) && ids.length && ids.length <= 500);
       return [...new Set(ids.map(who))];
     };
+    const rating = (v) => {
+      if (v === undefined || v === "") return "";
+      check(
+        ["documented", "reported", "likely", "possible", "disputed"].includes(
+          v,
+        ),
+      );
+      return v;
+    };
     const record = (p) => {
       const name = text(p.name, 450),
         he = text(p.he, 450);
@@ -118,6 +127,7 @@ globalThis.FamilyExchange = (() => {
       return {
         name,
         he,
+        status: rating(p.status),
         born: text(p.born, 450),
         died: text(p.died, 450),
         summary: text(p.summary, 20000),
@@ -140,7 +150,12 @@ globalThis.FamilyExchange = (() => {
           "uncle_aunt",
         ].includes(r.kind) && r.from !== r.to,
       );
-      return { from: who(r.from), to: who(r.to), kind: r.kind };
+      return {
+        from: who(r.from),
+        to: who(r.to),
+        kind: r.kind,
+        status: rating(r.status),
+      };
     });
     const stories = array("stories", (n) => {
       const body = text(n.text, 20000);
@@ -239,7 +254,18 @@ globalThis.FamilyExchange = (() => {
     };
     const same = (o, stamp) => ledger[o]?.stamp === stamp;
     const personStamp = (q) =>
-      digest(bytes(JSON.stringify([q.name, q.he, q.born, q.died, q.summary])));
+      digest(
+        bytes(
+          JSON.stringify([
+            q.name,
+            q.he,
+            q.born,
+            q.died,
+            q.summary,
+            ...(q.status ? [q.status] : []),
+          ]),
+        ),
+      );
     const propose = (kind, origin, target, fields, stamp) => {
       const choice = decisions[origin];
       if (!["mine", "theirs"].includes(choice)) {
@@ -272,7 +298,8 @@ globalThis.FamilyExchange = (() => {
       }
       if (!isNew && prev && prev !== row.name)
         row.aliases = union(row.aliases || [], [prev]);
-      for (const k of ["born", "died", "summary"]) if (q[k]) row[k] = q[k];
+      for (const k of ["born", "died", "summary", "status"])
+        if (q[k]) row[k] = q[k];
       people.set(row.id, row);
       add("people", row);
     };
@@ -302,7 +329,7 @@ globalThis.FamilyExchange = (() => {
         diffs.push(["name", prev.name, q.name]);
       if (q.he && q.he !== q.other && !keys(prev).has(nameKey(q.he)))
         diffs.push(["he", "", q.he]);
-      for (const k of ["born", "died", "summary"])
+      for (const k of ["born", "died", "summary", "status"])
         if (q[k] && q[k] !== prev[k]) diffs.push([k, prev[k] || "", q[k]]);
       if (!diffs.length) {
         if (pending.has(q.id)) remember(q.id, target, stamp);
@@ -327,6 +354,24 @@ globalThis.FamilyExchange = (() => {
       );
       const key = linkKey(r.kind, from, to);
       if (existing.has(key)) {
+        const prev = g.relationships.find(
+          (x) => linkKey(x.kind, x.from, x.to) === key,
+        );
+        if (prev && r.status && r.status !== prev.status) {
+          const stamp = await digest(bytes(JSON.stringify([key, r.status])));
+          if (
+            !same(r.id, stamp) &&
+            propose(
+              "link",
+              r.id,
+              prev.id,
+              [["status", prev.status || "", r.status]],
+              stamp,
+            )
+          ) {
+            add("relationships", { ...prev, status: r.status });
+          }
+        }
         matches.push(r.id);
         continue;
       }
@@ -342,7 +387,13 @@ globalThis.FamilyExchange = (() => {
           "A match would create a parent cycle. Change the match.",
         );
       }
-      const row = { from, to, id: r.id, kind: r.kind, status: "reported" };
+      const row = {
+        from,
+        to,
+        id: r.id,
+        kind: r.kind,
+        status: r.status || "reported",
+      };
       existing.add(key);
       links.push(row);
       add("relationships", row);

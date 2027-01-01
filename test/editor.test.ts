@@ -212,3 +212,81 @@ test("returned contributions are archive-specific, reviewed and idempotent", asy
   assert.equal(after.people.length, 3);
   assert.equal((await x.prepare(after, plan.album, packet)).changed, false);
 });
+
+test("owner files include only matched archive translations", (t) => {
+  const root = tmp();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const archive = join(root, "tree");
+  create(archive, records());
+  mkdirSync(join(archive, "translations"));
+  writeFileSync(
+    join(archive, "translations", "he.json"),
+    JSON.stringify({
+      strings: { "Example One": "דוגמה אחת", "not included": "unused wording" },
+    }),
+  );
+  const data = state(editorHtml(load(archive)));
+  assert.deepEqual(data.dictionary.he, { "Example One": "דוגמה אחת" });
+  assert.equal(
+    data.g.people.find((q: any) => q.id === "first").name,
+    "Example One",
+  );
+});
+
+test("confidence suggestions require review, preserve people and never duplicate a link", async () => {
+  const { FamilyExchange: x, FamilyAlbum } = runtime();
+  const graph = merge(records(), {
+    relationships: [
+      {
+        id: "edge",
+        kind: "parent",
+        from: "first",
+        to: "second",
+        status: "reported",
+      },
+    ],
+  });
+  const from = await x.ref("first"),
+    to = await x.ref("second"),
+    key = "r" + "4".repeat(24);
+  const packet = {
+    format: x.version,
+    archive: x.archive,
+    people: [],
+    stories: [],
+    photos: [],
+    updates: [
+      {
+        id: from,
+        original: "Example One",
+        name: "Example One",
+        he: "",
+        other: "",
+        born: "",
+        died: "",
+        summary: "",
+        status: "likely",
+      },
+    ],
+    links: [{ id: key, from, to, kind: "parent", status: "disputed" }],
+  };
+  const album = FamilyAlbum.blank();
+  const initial = await x.prepare(graph, album, packet);
+  assert.equal(initial.warnings.length, 2);
+  assert.equal(graph.relationships[0].status, "reported");
+  const choices = { edits: { [from]: "theirs", [key]: "theirs" } };
+  const plan = await x.prepare(graph, album, packet, choices);
+  assert.equal(plan.changes.people[0].status, "likely");
+  assert.equal(plan.changes.relationships[0].status, "disputed");
+  assert.equal(plan.changes.relationships[0].id, "edge");
+  assert.equal(plan.changes.people[0].summary, graph.people[0].summary);
+  const next = {
+    ...graph,
+    people: [plan.changes.people[0], graph.people[1]],
+    relationships: plan.changes.relationships,
+  };
+  assert.equal((await x.prepare(next, plan.album, packet)).changed, false);
+  assert.throws(() =>
+    x.validate({ ...packet, links: [{ ...packet.links[0], status: "fake" }] }),
+  );
+});

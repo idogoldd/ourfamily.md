@@ -126,3 +126,78 @@ export function beginTreePinch(
     };
   };
 }
+
+export type GraphNode = {
+  id: string;
+  name: string;
+  living: boolean;
+  degree: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+};
+export type GraphLink = { a: GraphNode; b: GraphNode; partner: boolean };
+
+// A spring layout settled before the first paint. Parents sit a step away
+// from their children, partners stay close, and everything else pushes apart.
+export function settleGraph(
+  nodes: GraphNode[],
+  links: GraphLink[],
+  steps: number,
+) {
+  const n = nodes.length;
+  if (!n) return;
+  // Bound repulsion work on large imports. Stride through different
+  // neighbours on each pass while retaining every recorded spring.
+  const stride = Math.max(1, Math.ceil(n / 500));
+  steps = Math.min(steps, Math.max(18, Math.floor(95000 / n)));
+  const spread = 46 * Math.sqrt(n);
+  for (let step = 0; step < steps; step++) {
+    const cool = 1 - step / steps;
+    for (let i = 0; i < n; i++) {
+      const a = nodes[i];
+      for (let j = i + 1 + (step % stride); j < n; j += stride) {
+        const b = nodes[j];
+        let dx = b.x - a.x,
+          dy = b.y - a.y,
+          d2 = dx * dx + dy * dy;
+        if (d2 < 1e-4) {
+          dx = (i % 7) - 3 || 1;
+          dy = (j % 5) - 2 || 1;
+          d2 = dx * dx + dy * dy;
+        }
+        if (d2 > spread * spread) continue;
+        const push = (spread * spread) / d2 / 62;
+        const d = Math.sqrt(d2);
+        a.vx -= (dx / d) * push;
+        a.vy -= (dy / d) * push;
+        b.vx += (dx / d) * push;
+        b.vy += (dy / d) * push;
+      }
+    }
+    for (const l of links) {
+      const rest = l.partner ? 42 : 104;
+      const dx = l.b.x - l.a.x,
+        dy = l.b.y - l.a.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const pull = ((d - rest) / d) * (l.partner ? 0.09 : 0.055);
+      // Many springs pulling on one hub must not amplify its motion.
+      const a = pull / Math.max(1, l.a.degree / 12);
+      const b = pull / Math.max(1, l.b.degree / 12);
+      l.a.vx += dx * a;
+      l.a.vy += dy * a;
+      l.b.vx -= dx * b;
+      l.b.vy -= dy * b;
+    }
+    for (const p of nodes) {
+      p.vx -= p.x * 0.0022;
+      p.vy -= p.y * 0.0022;
+      const scale = cool * Math.min(1, 40 / (Math.hypot(p.vx, p.vy) || 1));
+      p.x += p.vx * scale;
+      p.y += p.vy * scale;
+      p.vx *= 0.82;
+      p.vy *= 0.82;
+    }
+  }
+}

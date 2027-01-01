@@ -32,6 +32,8 @@ Send an invited relative this prompt with the link to **your family repository**
 
 ## Choose the records
 
+**A tree filter changes the display only.** Dimmed people and links still belong to the file. For offline sharing, use [Cut the tree](editor.md#share-a-branch) and review the result. Inspect evidence ratings, formatted notes and translations in both languages. A dictionary phrase can survive a cut if a remaining record uses the same text. Keep owner HTML, translation downloads and repair backups private.
+
 Start locally with `npm start -- family`. That preview shows everything in the display collections. For either publishing option, set `"published": true` on each record the owner approves. A person can appear while a particular event stays private. A date written on that person's own profile will still be visible. Review names, IDs, links, prose, image metadata and originals. If a document contains private details, publish a reviewed derivative and keep the original private.
 
 Run `npm run validate -- family` to check counts, hidden dependencies and lost citations. A relationship needs both people. Events need all participants, account owners and places. Notes and files need all listed people, and files need their linked events. We omit private citations, hidden original links and unpublished organization connections. Unlinked records still need explicit approval. Published living people generate a reminder. No life status unlocks or blocks publication.

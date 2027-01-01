@@ -72,6 +72,30 @@ npm run import -- ../snapshot.json ../restored
 npm run validate -- ../restored
 ```
 
+### Repair an earlier GEDCOM import
+
+New imports use the first dated birth and death events for short profile dates. For an older archive, generating a new private editor previews eligible fixes in the copy. The archive stays unchanged. Existing saved HTML files keep their original code and edits.
+
+1. Back up the entire archive and keep it outside the software checkout. Run this preview on the **archive directory**.
+
+```sh
+npm run repair:gedcom -- ../imported
+```
+
+2. Check the names and dates against the original. For old GEDCOM identifiers displayed in place of a name, the tool uses the first usable recorded name or **Unknown person**. It fills an empty date on an unpublished profile only when the corresponding single-person events from that import agree on one value. It preserves manually filled dates and detailed events. Resolve conflicting dates yourself.
+3. If you approve the preview, apply the repairs and check the archive.
+
+```sh
+npm run repair:gedcom -- ../imported --apply
+npm run validate -- ../imported
+```
+
+With changes to apply, the command saves each affected original person file under a hidden `.before-gedcom-repair-…` folder in the archive and prints the backup path. Keep that folder private and out of shared Git history. To revert immediately, copy the original JSON files from that folder back to `people/` and validate again. If you have made later edits, compare the files before restoring.
+
+### Keep both languages available offline
+
+Store [archive translations](../FORMAT.md#translations) in `translations/en.json` and `translations/he.json`. Back up the full folder. A JSON snapshot omits dictionaries. Check [manual exports](editor.md#format-text-and-reuse-translations) for repeated text before merging files. Rebuild the website or generate a new HTML to pick up archive edits. Review each shared copy in both languages.
+
 ## Run the private preview
 
 ```sh
@@ -137,6 +161,7 @@ A saved HTML includes its own software version. Updating the checkout affects fu
 | CLI, private preview and creation of owner files | [src/cli.ts](../src/cli.ts), [src/server.ts](../src/server.ts), [src/editor.ts](../src/editor.ts) |
 | Portable interface, relationship paths, bilingual text, photos, cuts and merges | [src/editor/](../src/editor/) and the explicit module list in [scripts/build-editor.mjs](../scripts/build-editor.mjs) |
 | Embedded views and shared site components | [web/portable.tsx](../web/portable.tsx), [web/portable-explorer.tsx](../web/portable-explorer.tsx), [globe](../web/globe.tsx), [timeline](../web/history.tsx) and [sources](../web/sources.tsx) |
+| Shared record wording, GEDCOM display, tree layouts and filters | [src/wording.ts](../src/wording.ts), [src/display.ts](../src/display.ts), [src/gedcom.ts](../src/gedcom.ts), [web/graph.tsx](../web/graph.tsx) and [web/tree-tools.tsx](../web/tree-tools.tsx) |
 | Tests and contribution rules | [test/editor.test.ts](../test/editor.test.ts) and [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
 The viewer build refreshes schemas and notices, writes the site viewer to `dist/` and assembles an empty template at `build/editor.html`. The CLI or private preview inserts the archive data. Distribute a reviewed branch created in the editor. The template alone has no family.

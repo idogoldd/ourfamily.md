@@ -72,7 +72,7 @@ const dual = (() => {
       Number.isInteger(saved.depth) &&
       saved.depth >= 0 &&
       saved.depth <= 100 &&
-      ["vertical", "side", "fan"].includes(saved.layout)
+      ["vertical", "side", "fan", "network"].includes(saved.layout)
     ) {
       config = {
         ids: saved.ids.slice(),
@@ -140,7 +140,10 @@ const dual = (() => {
         label: name(q.id),
         other: pairView.nameIn(q, pairView.code === "he" ? "en" : "he"),
         keys: pairView.searchNames(q),
-        dates: [q.born, q.died].filter(Boolean).join(" – "),
+        dates: ["born", "died"]
+          .map((k) => pairView.dateIn(q, k))
+          .filter(Boolean)
+          .join(" – "),
       }))
       .sort((a, b) => a.label.localeCompare(b.label, pairView.code));
     function choices() {
@@ -370,7 +373,7 @@ const dual = (() => {
     el.innerHTML = `<div class="panel-row"><span class="eyebrow">${t("title")}</span><button data-tool="toggle" aria-label="${wt("hide")}">×</button></div>
       ${config.ids.map(slot).join("")}
       <button class="outline edit-two" data-pair-edit>${t("change")} ⇄</button>
-      <div class="panel-division"><div class="eyebrow">${wt("layout")}</div><div class="panel-layout">${["vertical", "side", "fan"].map((k) => `<button data-two-layout="${k}" aria-pressed="${config.layout === k}">${workspace.icon(k)}${wt(k)}</button>`).join("")}</div></div>
+      <div class="panel-division"><div class="eyebrow">${wt("layout")}</div><div class="panel-layout">${["vertical", "side", "fan", "network"].map((k) => `<button data-two-layout="${k}" aria-pressed="${config.layout === k}">${workspace.icon(k)}${wt(k)}</button>`).join("")}</div></div>
       <div class="panel-division"><div class="eyebrow">${wt("generations")}</div><div class="panel-depth"><button data-depth="-1" aria-label="${wt("less")}" ${n === 1 || max === 1 ? "disabled" : ""}>−</button><b>${n === 1 ? wt("single") : n ? n + " " + wt("generations") : wt("all")}</b><button data-depth="1" aria-label="${wt("more")}" ${!n || n >= max ? "disabled" : ""}>＋</button></div>
       <p>${t(config.layout === "fan" ? "fanHelp" : "near")}</p>
       ${!pairView.route(...config.ids) ? `<p>${t("only")}</p>` : ""}</div>

@@ -318,7 +318,7 @@ const branchFiles = (() => {
         out.album.faces[mid] = Object.fromEntries(
           boxes.map(([id, box]) => [people.get(id), box]),
         );
-      graph.media.push(row);
+      graph.media.push(wording(m, row, ["caption"]));
       out.images[mid] = it.image;
       images.set(m.id, mid);
       // Retain the digest of this edition's own pixels for local duplicate checks.
@@ -369,12 +369,17 @@ const branchFiles = (() => {
       out.changes = empty();
       out.branch.base = baseline(graph);
     }
+    // Keep only wording that still matches the approved export, including nested fields.
+    out.dictionary = FamilyTools.relevant(graph, start.dictionary || {});
     return inject(original, out);
   }
   function baseline(graph) {
     return {
       people: structuredClone(graph.people),
       relationships: graph.relationships.map((r) => r.id),
+      ratings: Object.fromEntries(
+        graph.relationships.map((r) => [r.id, r.status || ""]),
+      ),
       notes: graph.notes.map((n) => n.id),
       media: graph.media.map((m) => m.id),
     };
@@ -396,6 +401,7 @@ const branchFiles = (() => {
       const row = {
         id: q.id,
         name: q.name,
+        status: q.status && prev?.status !== q.status ? q.status : "",
         he: added?.value || hebrew(q),
         born: q.born || "",
         died: q.died || "",
@@ -407,7 +413,14 @@ const branchFiles = (() => {
       }
       for (const k of ["born", "died", "summary"])
         if (prev[k] === q[k]) row[k] = "";
-      if (q.name !== prev.name || added || row.born || row.died || row.summary)
+      if (
+        q.name !== prev.name ||
+        added ||
+        row.born ||
+        row.died ||
+        row.summary ||
+        row.status
+      )
         packet.updates.push({
           ...row,
           original: prev.name,
@@ -415,8 +428,11 @@ const branchFiles = (() => {
         });
     }
     for (const r of g.relationships)
-      if (!base.relationships.includes(r.id))
-        packet.links.push(fields(r, ["id", "from", "to", "kind"]));
+      if (
+        !base.relationships.includes(r.id) ||
+        (base.ratings && r.status && base.ratings[r.id] !== r.status)
+      )
+        packet.links.push(fields(r, ["id", "from", "to", "kind", "status"]));
     for (const n of g.notes)
       if (
         !base.notes.includes(n.id) &&
@@ -471,14 +487,74 @@ const branchFiles = (() => {
     }
     download("Family changes.json", text, "application/json");
   }
+  // Only owner files can export a reusable archive dictionary. Field-specific
+  // translations that disagree for the same source remain in the HTML only.
+  function exportWording(code) {
+    const strings = new Map(Object.entries(start.dictionary?.[code] || {}));
+    const choices = new Map(),
+      skip = new Set();
+    for (const rows of [
+      g.people,
+      g.places,
+      g.sources,
+      g.events,
+      g.notes,
+      g.media,
+    ]) {
+      for (const row of rows)
+        for (const k of [
+          "name",
+          "title",
+          "text",
+          "summary",
+          "born",
+          "died",
+          "caption",
+          "citation",
+          "country",
+          "precision",
+        ]) {
+          const source = row[k];
+          if (!source || source.length > 20000) continue;
+          const entry = translations[[row.id, k, code].join(":")];
+          if (!entry?.manual || entry.source !== source || !entry.text?.trim())
+            continue;
+          if (
+            entry.text.length > 20000 ||
+            (choices.has(source) && choices.get(source) !== entry.text)
+          )
+            skip.add(source);
+          choices.set(source, entry.text);
+        }
+    }
+    for (const [source, text] of choices)
+      if (!skip.has(source)) strings.set(source, text);
+    for (const source of skip) strings.delete(source);
+    if (skip.size)
+      notify(
+        t(
+          "Conflicting or oversized entries were omitted.",
+          "ערכים סותרים או ארוכים מדי הושמטו.",
+        ),
+      );
+    download(
+      code + ".json",
+      JSON.stringify({ strings: Object.fromEntries(strings) }, null, 2),
+      "application/json",
+    );
+  }
   function backup() {
     if (start.branch.mode === "owner") {
       openBox(
         "Save copy",
-        `<div class="inner"><p>${t("Keep the downloaded file as your working copy. It includes all records and pictures in this tree. Use Cut tree to share a smaller branch.", "הקובץ שתורידו ישמש להמשך העריכה ויכלול את כל הרשומות והתמונות בעץ. לשיתוף ענף קטן יותר בחרו בחיתוך עץ.")}</p>
+        `<div class="inner"><p>${t("Keep the downloaded file as your working copy. It includes all records and pictures in this tree. Use Cut the tree to share a smaller branch.", "הקובץ שתורידו ישמש להמשך העריכה ויכלול את כל הרשומות והתמונות בעץ. לשיתוף ענף קטן יותר בחרו בחיתוך עץ.")}</p>
       ${nameField()}
-      <div class="row wrap">${action("html", "Save updated HTML", "save", "primary")}${action("merge", mergeUI.title(), "save", "outline")}</div></div>`,
+      <div class="row wrap">${action("html", "Save updated HTML", "save", "primary")}${action("merge", mergeUI.title(), "save", "outline")}</div>
+      <details data-copy><summary>${t("Export translations", "ייצוא תרגומים")}</summary><p>${t("For the private translations folder. Review dictionary matches and manual edits before publishing. The same wording can occur in multiple records.", "לתיקיית התרגומים הפרטית. בדקו את התרגומים והתיקונים הידניים לפני פרסום. אותו נוסח עשוי להופיע בכמה רשומות.")}</p>
+      <div class="row"><button type="button" class="outline" data-dict="en">English · en.json</button><button type="button" class="outline" data-dict="he">עברית · he.json</button></div></details></div>`,
       );
+      for (const button of dialog.querySelectorAll("[data-dict]"))
+        button.onclick = () => exportWording(button.dataset.dict);
       wireName();
       return;
     }

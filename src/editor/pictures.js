@@ -117,7 +117,10 @@ const pictures = (() => {
     return m ? `<img class="${cls}" ${faceTools.attr(m, id)} alt="">` : "";
   };
   const title = (m) =>
-    pairView.code === "he" && m.translation ? m.translation : m.caption;
+    bilingual.lookup(m, "caption", pairView.code)?.text ||
+    (pairView.code === "he" && m.translation && !m.transcription
+      ? m.translation
+      : m.caption);
   const add = (id = "", story = "") =>
     `<button data-copy type="button" class="outline add-image" data-upload="${esc(id)}" data-story="${esc(story)}">${ico("plus")}${t(story ? "link" : "add")}</button>`;
   function profileHeader(id) {

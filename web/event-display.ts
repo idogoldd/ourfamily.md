@@ -107,9 +107,9 @@ export function eventStatus(
   account?: Entry["status"],
 ) {
   if (!account) return event;
-  return (["disputed", "possible", "reported", "documented"] as const).find(
-    (s) => s === event || s === account,
-  );
+  return (
+    ["disputed", "possible", "likely", "reported", "documented"] as const
+  ).find((s) => s === event || s === account);
 }
 export function statusText(status?: Entry["status"]) {
   return ui(status === "disputed" ? "Different accounts" : status || "Unrated");

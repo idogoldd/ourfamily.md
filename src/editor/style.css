@@ -6108,3 +6108,242 @@ body .path-title button.profile-mention:hover {
   padding: 0;
   min-height: 0;
 }
+.format-strip {
+  display: flex;
+  gap: 6px;
+  margin-block: 5px;
+}
+.format-strip button {
+  border: 1px solid var(--line, #ced7d0);
+  border-radius: 8px;
+  padding: 4px 11px;
+  font-size: 13px;
+  background: var(--paper, #fff);
+  color: inherit;
+  min-height: 32px;
+}
+.format-strip button:first-child {
+  font-weight: 750;
+}
+.format-strip button:last-child {
+  font-style: italic;
+}
+.format-strip button:hover {
+  background: #e5efe9;
+}
+.record-copy strong,
+.profile-source strong,
+.record-copy strong .profile-mention {
+  font-weight: 760;
+}
+.record-copy em,
+.record-copy em .profile-mention {
+  font-style: italic;
+}
+
+/* Connections shares the tree's camera and selection overlay. */
+#tree-panel .panel-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+#tree-panel .panel-layout button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 5px 3px;
+  gap: 4px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+#tree-panel .panel-layout .ico {
+  height: 16px;
+  width: 16px;
+}
+#tree-panel .evidence-filter select,
+#tree-panel .network-directory input {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  width: 100%;
+  margin-top: 7px;
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+.network-results {
+  max-height: 210px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.network-results button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: start;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 7px 4px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.network-results small {
+  white-space: nowrap;
+  opacity: 0.72;
+}
+.network-results button:hover {
+  background: #e5efe9;
+}
+#map .network-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  width: var(--diameter);
+  height: var(--diameter);
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid #fffef7;
+  border-radius: 50%;
+  background: #34604f;
+  color: #fff;
+  box-shadow:
+    0 0 0 1px #8aa395,
+    0 3px 8px #192e2626;
+  font-size: 15px;
+  cursor: grab;
+  overflow: visible;
+}
+#map .network-node.net-center {
+  background: #194330;
+  outline: 3px solid #b77c33;
+  outline-offset: 3px;
+}
+#map .network-node.net-missing {
+  opacity: 0.16;
+}
+#map .network-node .network-photo {
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+.network-node .net-name {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: #153e33;
+  white-space: nowrap;
+  max-width: 185px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 6px;
+  padding: 1px 5px;
+  background: #fcfbf2ed;
+  pointer-events: none;
+}
+.network-node.compact:not(
+    :hover,
+    :focus-visible,
+    [aria-pressed="true"],
+    .kin-via,
+    .kin-near,
+    .net-center
+  )
+  .net-name {
+  visibility: hidden;
+}
+#map
+  .network-node:is(
+    :hover,
+    :focus-visible,
+    [aria-pressed="true"],
+    .kin-via,
+    .kin-near,
+    .net-center
+  ) {
+  z-index: 5;
+}
+#map .network-node[aria-pressed="true"],
+#map .network-node.kin-via {
+  outline: 4px solid #119457;
+  outline-offset: 3px;
+}
+#map .network-node.kin-near {
+  box-shadow: 0 0 0 5px #a0cf9a;
+}
+#map .network-node.kin-muted:not([aria-pressed="true"], .kin-via) {
+  opacity: 0.35;
+}
+.net-edge {
+  stroke: #80968c;
+  stroke-width: 1.9;
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.net-edge.couple {
+  stroke: #b57c35;
+  stroke-width: 3;
+}
+.net-edge:is([data-evidence="disputed"], [data-evidence="possible"]) {
+  stroke-dasharray: 6 6;
+}
+.evidence-links label {
+  font-size: 14px;
+}
+#map
+  .confidence-dim:not(:hover, :focus-visible, [aria-pressed="true"], .kin-via) {
+  opacity: 0.22;
+}
+#map [data-confidence="likely"]:not([aria-pressed="true"]),
+#map .confidence-via:not([aria-pressed="true"]) {
+  outline: 3px dotted #97631c;
+  outline-offset: 3px;
+}
+#map .confidence-match:not([aria-pressed="true"]) {
+  outline: 3px solid #ab6c17;
+  outline-offset: 3px;
+}
+#map
+  .fan-person:is([data-evidence="likely"], [data-confidence="likely"])
+  > :is(path, circle) {
+  stroke: #92621b;
+  stroke-width: 3;
+  stroke-dasharray: 2 4;
+}
+#map .fan-person {
+  outline: none;
+}
+#map .evidence-route {
+  stroke: none;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+#map :is(.evidence-route, .net-edge)[data-evidence="likely"] {
+  stroke: #9b681c;
+  stroke-width: 2.5;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+#map .lines path.confidence-edge {
+  stroke: #aa681b;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.network-node.net-flip .net-name {
+  top: auto;
+  bottom: calc(100% + 6px);
+}

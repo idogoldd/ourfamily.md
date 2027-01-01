@@ -11,6 +11,7 @@ const mergeUI = (() => {
     he: t("Hebrew name", "שם בעברית"),
     born: t("Born", "לידה"),
     died: t("Died", "פטירה"),
+    status: t("Confidence", "רמת ודאות"),
     summary: t("About", "פרטים"),
     text: t("Story", "סיפור"),
   });
@@ -341,8 +342,19 @@ const mergeUI = (() => {
         return;
       }
       const grid = el("div", "", body, "mg-totals");
-      for (const [key, txt] of counts)
-        el("div", txt + " · " + (plan.changes[key]?.length || 0), grid);
+      for (const [key, txt] of counts) {
+        const count = plan.changes[key]?.length;
+        if (count) el("div", txt + " · " + count, grid);
+      }
+      if (plan.warnings.length)
+        el(
+          "div",
+          t("Differences to review", "הבדלים לבדיקה") +
+            " · " +
+            plan.warnings.length,
+          grid,
+        );
+      if (!grid.childElementCount) grid.remove();
       if (plan.matches.length)
         el(
           "small",
@@ -365,12 +377,27 @@ const mergeUI = (() => {
         el("h3", t("Resolve differences", "טיפול בהבדלים"));
         for (const warn of plan.warnings) {
           const row = group(
-            warn.kind === "person" ? actual(warn.target) : t("Story", "סיפור"),
+            warn.kind === "person"
+              ? actual(warn.target)
+              : warn.kind === "link"
+                ? relation(
+                    g.relationships.find((r) => r.id === warn.target),
+                    actual,
+                  )
+                : t("Story", "סיפור"),
           );
           for (const [field, before, incoming] of warn.fields) {
             el("strong", fieldNames()[field], row);
-            line(t("Current · ", "קיים · ") + (before || "—"), row);
-            line(t("Incoming · ", "מוצע · ") + incoming, row);
+            line(
+              t("Current · ", "קיים · ") +
+                (field === "status" ? confidence.level(before) : before || "—"),
+              row,
+            );
+            line(
+              t("Incoming · ", "מוצע · ") +
+                (field === "status" ? confidence.level(incoming) : incoming),
+              row,
+            );
           }
           const select = el("select", "", row);
           select.dataset.resolve = warn.origin;
@@ -385,9 +412,10 @@ const mergeUI = (() => {
           select.onchange = () => (choices.edits[warn.origin] = select.value);
         }
       }
-      for (const q of plan.changes.people || []) details(q, group(fmt(q)));
+      for (const q of plan.changes.people || [])
+        details(q, group(fmt(q) + " · " + confidence.level(q.status)));
       for (const r of plan.changes.relationships || [])
-        line(relation(r, actual));
+        line(relation(r, actual) + " · " + confidence.level(r.status));
       for (const n of plan.changes.notes || [])
         line(n.text, group(n.people.map(actual).join(" · ")));
       for (const pic of plan.changes.media || []) {
@@ -405,8 +433,8 @@ const mergeUI = (() => {
       el(
         "small",
         t(
-          "Existing relationships stay intact. One Undo reverses this entire merge.",
-          "הקשרים הקיימים יישמרו. פעולת ביטול אחת תחזיר את המצב שלפני המיזוג.",
+          "One Undo reverses this entire merge.",
+          "פעולת ביטול אחת תחזיר את המצב שלפני המיזוג.",
         ),
       );
     }

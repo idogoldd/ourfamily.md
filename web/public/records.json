@@ -109,6 +109,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -329,6 +330,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -598,6 +600,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -813,6 +816,7 @@
               "enum": [
                 "documented",
                 "reported",
+                "likely",
                 "possible",
                 "disputed"
               ]
@@ -922,6 +926,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -1058,6 +1063,7 @@
         "enum": [
           "documented",
           "reported",
+          "likely",
           "possible",
           "disputed"
         ]
@@ -1774,6 +1780,29 @@
       "subject",
       "system",
       "value"
+    ],
+    "additionalProperties": false
+  },
+  "translations": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "strings": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      }
+    },
+    "required": [
+      "strings"
     ],
     "additionalProperties": false
   }

@@ -11,6 +11,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { check, counts } from "./graph.ts";
 import { digest, filtered, home, load, regular, write } from "./files.ts";
+import { relevant } from "./translate.ts";
 
 const escape = (text: string) =>
   text
@@ -82,6 +83,7 @@ export async function buildSite(
     }
     write(join(tmp, "tree.json"), {
       graph,
+      translations: relevant(graph, archive.translations),
       attached,
       site: { ...archive.config.site, contributions: false },
       mode: "static",

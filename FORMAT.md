@@ -48,7 +48,7 @@ Generated folders include schema/records.json with one JSON Schema per collectio
 | media | Original or derived file associated with people, events and sources. The same image can be read multiple ways. Preserve original bytes separately. Optional `transcription` and `translation` are reader-facing text and follow the file’s visibility. Keep private working transcripts in readings. |
 | notes | Authored contextual or personal accounts. Optional `kind` is `research`, `memory` or `anecdote`. Leave it out when unknown. Link one note to all relevant people and cite its own sources. Review any free text for personal details. |
 
-Use documented, reported, possible or disputed to distinguish the standing of a family record. These are authored assessments. A valid record can still describe the wrong family. Keep unreviewed identities in claims and never auto-promote matching names.
+A person and each relationship have independent `status` values. Use `documented`, `reported`, `likely`, `possible` or `disputed`. An absent status is unrated. Use `likely` for a strong inference that still needs confirmation. Earlier validators need an update before they can read `likely`. These are authored assessments. A valid record can still describe the wrong family. Keep unreviewed identities in claims and never auto-promote matching names.
 
 Dates retain original text and optional calendar. Normalize only when a civil date is known. Use YYYY, YYYY-MM or YYYY-MM-DD. Use on/about/before/after/since/until for one date, between for uncertainty, period for duration, alternatives for competing possibilities and multiple for separate occurrences. Date filtering matches alternatives individually. It treats bounded intervals as candidates, and excludes open bounds. Legacy date/year/endYear fields remain supported. Use when alone on new events. Born and died are short display fields. Keep detailed evidence in events and claims.
 
@@ -69,6 +69,22 @@ A derived image can name its immediate parent. Pages are one-based scan position
 ```
 
 Keep the file in `documents/entry/entry.jpg`. Use `npm run validate -- family --seal` after adding files to record missing SHA-256 hashes in media JSON. Plain validation is read-only. Changed bytes fail both checks. A new derivative gets its own ID and hash. Building an edition automatically hashes its copies. Hidden originals and their pointers stay out of the edition.
+
+### Emphasis in prose
+
+Keep prose in plain text. Use `**bold**` and `*italic*` within a line in stories and profile notes. The renderer recognizes these two forms and treats HTML as text. Use the same marks in translated prose where appropriate.
+
+### Translations
+
+An optional `translations/<language>.json` holds the archive's own wording in `en` or `he`. `strings` maps each exact original to its translation. The site looks up a whole field first, then each of its lines. This lets long notes be translated line by line and shared phrases be written once.
+
+```json
+{ "strings": { "רוזה מרין": "Rosa Marin" } }
+```
+
+Records remain the source of truth. Changing the original wording leaves its old translation unmatched. The site falls back to the new original for unmatched text. Names, summaries, notes, dates, captions, places and citations can be translated. IDs, URLs, filenames, event kinds and statuses are not. The original name of a person or place stays on the profile and in search. A transcription is never replaced. Its translation appears beside it unless the media record already has one.
+
+A translation is released with the published text it matches. Editions, hosted sites and static websites omit entries that match no published text. Review translations along with the records. Snapshots made with `export` omit them. A generated editor carries translations for the included records. An exported branch checks for matching wording again after filtering. Review shared phrases that may appear in more than one place. [How to reuse editor translations](docs/editor.md#format-text-and-reuse-translations)
 
 ## What the next researcher needs
 
@@ -109,5 +125,7 @@ Follow nextOffset with offset. A resume summary favors unfinished questions and 
 - [GEDCOM X](https://developers.familysearch.org/main/docs/gedcom-x) informs the distinction between the described source, the reading and the conclusion. We do not implement its wire protocol.
 - [RootsMagic tasks](https://help.rootsmagic.com/RM12/working-with-tasks.html) inform the private log of unsuccessful attempts and upcoming work.
 - [MyHeritage media transfers](https://www.myheritage.com/help/en/articles/12851303-do-my-photos-transfer-with-a-gedcom-file) and [GEDZIP](https://gedcom.io/gedzip/) illustrate why file links and possession of original bytes must be tracked separately.
+
+For GEDCOM imports, the first dated `BIRT` and `DEAT` events supply `born` and `died`. The detailed events survive independently. The display localizes qualifiers such as `ABT`, `BEF` and `AFT`. Empty names and slash-only names fall through to the next usable name or a localized placeholder. A placeholder is never a reason to merge people. [Check an earlier import](docs/operations.md#repair-an-earlier-gedcom-import).
 
 Use npm run import with a GEDCOM file and a fresh target. The [read-gedcom parser](https://github.com/arbre-app/read-gedcom) reads the tree. Our adapter maps a subset of GEDCOM 5.5, 5.5.1 and 7.0 including names, relationships, common events, places and basic sources. It preserves the original file and lists unmapped tags by line. A changed export gets its own ID namespace. Reconcile before merging. Review life status, namesakes, unsupported tags, external media and parentage. No GEDZIP support, automatic external downloads or GEDCOM export yet.

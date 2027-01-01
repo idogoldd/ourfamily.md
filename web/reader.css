@@ -199,6 +199,10 @@
   outline: 2px dashed var(--foil);
   box-shadow: none;
 }
+.classicTree .person.likely {
+  outline: 2px dotted var(--foil);
+  box-shadow: none;
+}
 .classicTree .person.chosen {
   background: var(--ink);
   color: var(--paper);
@@ -991,6 +995,9 @@ dialog.detail-media:has(.scanFrame)::backdrop {
 [data-status="reported"] {
   --evidence: #3c5c7c;
 }
+[data-status="likely"] {
+  --evidence: #6b6540;
+}
 [data-status="possible"] {
   --evidence: #825820;
 }
@@ -1002,6 +1009,9 @@ dialog.detail-media:has(.scanFrame)::backdrop {
 }
 .detail-media:has(.scanFrame) [data-status="reported"] {
   --evidence: #b2d1f4;
+}
+.detail-media:has(.scanFrame) [data-status="likely"] {
+  --evidence: #ded3a6;
 }
 .detail-media:has(.scanFrame) [data-status="possible"] {
   --evidence: #edcd94;
@@ -1454,4 +1464,103 @@ dialog.detail-media:has(.scanFrame)::backdrop {
 }
 .fanTree[data-compact] .branchList::before {
   margin-inline: 6px;
+}
+
+.tree [data-muted="true"]:not(:hover, :focus-visible) {
+  opacity: 0.19;
+}
+.fanPerson[data-likely="true"] .sector {
+  stroke: var(--foil);
+  stroke-width: 3;
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
+}
+.graph .network-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-end: 12px;
+}
+.network-settings .layoutChoice {
+  padding: 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--thin);
+  border-radius: 24px;
+}
+.network-settings .layoutChoice svg {
+  width: 15px;
+}
+.graph .surface .toolbar {
+  position: absolute;
+  bottom: 18px;
+  inset-inline-end: 18px;
+  background: var(--surface);
+  border-radius: 26px;
+  box-shadow: var(--lift);
+}
+.graph .find .row {
+  width: 100%;
+  text-align: start;
+}
+@media (max-width: 760px) {
+  .treeMode .evidenceChoice span {
+    display: none;
+  }
+  .treeMode .evidenceChoice {
+    padding-inline: 10px;
+  }
+  .tree .treeMode {
+    max-width: calc(100vw - 12px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+.graph .surface .toolbar {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+}
+@media (max-width: 760px) {
+  .treeMode .layoutChoice.evidenceChoice svg:first-child {
+    display: block;
+  }
+  .treeMode .layoutChoice.evidenceChoice svg:last-of-type {
+    display: none;
+  }
+  .fanTree[data-compact="portrait"] .treeControls {
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px;
+    bottom: 8px;
+    gap: 0;
+    max-width: calc(100% - 12px);
+  }
+  .fanTree[data-compact="portrait"] .treeMode {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 2px;
+    height: auto;
+  }
+  .fanTree[data-compact="portrait"] .treeMode .layoutChoice {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  .fanTree[data-compact="portrait"]
+    .treeMode
+    .layoutChoice.evidenceChoice
+    svg:first-child {
+    display: block;
+  }
+  .fanTree[data-compact="portrait"] .toolbar:before {
+    display: none;
+  }
+  .fanTree[data-compact="portrait"] .toolbar .atlas-fit span {
+    display: none;
+  }
+  .fanTree[data-compact="portrait"] .branchList {
+    bottom: 108px;
+  }
 }

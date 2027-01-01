@@ -128,7 +128,9 @@ globalThis.FamilyCuts = (() => {
         index.get(r.from),
         index.get(r.to),
         r.former ? "former" : r.kind,
-        ["possible", "uncertain", "disputed", "hypothesis"].includes(r.status),
+        ["likely", "possible", "uncertain", "disputed", "hypothesis"].includes(
+          r.status,
+        ),
       ]);
     return { index, data: { people, links, root: index.get(model.root) } };
   }

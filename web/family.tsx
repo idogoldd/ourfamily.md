@@ -1,3 +1,6 @@
+import { dictionaryText, localDate, isUnnamed } from "../src/display";
+import { translate } from "../src/wording";
+import type { Translations } from "../src/translate";
 import type { Graph } from "../src/graph";
 import { isHebrew } from "./language";
 import { Icon } from "./icons";
@@ -9,13 +12,22 @@ const label = (text: string) => kin?.locale(lang()).ui[text] || text;
 
 // Build a display copy from the editor's exact-source translations. Never
 // change raw research material or treat a translated name as a new record.
-export function displayGraph(g: Graph, wording: Wording = {}): Graph {
+export function displayGraph(
+  g: Graph,
+  wording: Wording = {},
+  dictionary: Translations = {},
+): Graph {
   if (!kin) return g;
+  const base = dictionary[lang()] ? translate(g, dictionary[lang()]!) : g;
   function show(item: any, field: string, code = lang()) {
     const src = item[field],
       locale = kin.locale(code);
     const edited = wording[[item.id, field, code].join(":")];
     if (edited && edited.source === src) return edited.text;
+    const translated = dictionaryText(src, dictionary[code as "he" | "en"]);
+    if (translated !== src) return translated;
+    if (field === "name" && isUnnamed(item))
+      return code === "he" ? "אדם לא ידוע" : "Unknown person";
     const pair = locale.records?.[item.id]?.[field];
     if (pair && pair[0] === src) return pair[1];
     if (field !== "name" || !src) return src;
@@ -49,11 +61,15 @@ export function displayGraph(g: Graph, wording: Wording = {}): Graph {
     );
   }
   return {
-    ...g,
-    media: g.media.map((m) =>
-      isHebrew() && m.translation
+    ...base,
+    media: base.media.map((m, i) =>
+      isHebrew() &&
+      m.translation &&
+      !m.transcription &&
+      m.caption === g.media[i].caption &&
+      !wording[[m.id, "caption", lang()].join(":")]
         ? { ...m, caption: m.translation, translation: m.caption }
-        : m,
+        : { ...m, caption: show(g.media[i], "caption") },
     ),
     places: g.places.map((p) => ({
       ...p,
@@ -71,15 +87,21 @@ export function displayGraph(g: Graph, wording: Wording = {}): Graph {
         name,
         alternate: alt === name ? "" : alt,
         aliases: aliases.filter((v) => v && v !== name),
+        born: p.born && localDate(show(p, "born"), isHebrew()),
+        died: p.died && localDate(show(p, "died"), isHebrew()),
+        question: show(p, "question"),
         summary: show(p, "summary"),
       };
     }),
-    events: g.events.map((e) => ({ ...e, text: show(e, "text") })),
+    events: g.events.map((e, i) => ({
+      ...base.events[i],
+      text: show(e, "text"),
+    })),
     notes: g.notes
       .filter((n) => !kin.isGenderEntry(n))
       .map((n) => ({ ...n, text: show(n, "text") })),
-    sources: g.sources.map((s) => ({
-      ...s,
+    sources: g.sources.map((s, i) => ({
+      ...base.sources[i],
       title: show(s, "title"),
       citation: show(s, "citation"),
     })),

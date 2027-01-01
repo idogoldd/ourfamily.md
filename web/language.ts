@@ -1,5 +1,6 @@
-// The archive content stays in its original languages. Only UI strings are translated.
+// Interface strings only. The archive can translate its own records in translations/.
 const hebrew: Record<string, string> = {
+  "Unknown person": "אדם לא ידוע",
   "Add a citation in sources/ or a file record in media/ with its original in documents/.":
     "הוסיפו הפניה לתיקיית המקורות או קובץ עם פרטי התיעוד שלו.",
   "Open editor": "פתיחת העורך",
@@ -66,6 +67,14 @@ const hebrew: Record<string, string> = {
   "Center on an ancestor to see earlier generations.":
     "בחרו אדם והתחילו ממנו מניפה חדשה כדי לראות דורות נוספים.",
   Timeline: "ציר זמן",
+  Graph: "גרף",
+  Confidence: "רמת ודאות",
+  "All levels": "כל הרמות",
+  Connections: "קשרים",
+  "Search for a person": "חיפוש אדם",
+  "Every person, and every link between them.": "כל אדם, וכל קשר ביניהם.",
+  links: "קשרים",
+  "Fit the whole family": "התאמת כל המשפחה למסך",
   Globe: "מפה",
   Sources: "מקורות",
   organization: "ארגון",
@@ -187,6 +196,7 @@ const hebrew: Record<string, string> = {
   partner: "בן או בת זוג",
   cousin: "בן או בת דוד/ה",
   reported: "לפי עדות",
+  likely: "כמעט ודאי",
   possible: "משוער",
   disputed: "שנוי במחלוקת",
   documented: "מתועד",

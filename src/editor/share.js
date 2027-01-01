@@ -307,11 +307,15 @@ const shareTree = (() => {
           died: pairView.record(q, "died"),
           summary: pairView.record(q, "summary"),
         };
-        if (Object.values(fields).some(Boolean))
+        if (q.status || Object.values(fields).some(Boolean))
           items.push({
             kind: "profile",
             ids: [id],
-            text: [name(id), ...Object.values(fields)]
+            text: [
+              name(id),
+              q.status && confidence.level(q.status),
+              ...Object.values(fields),
+            ]
               .filter(Boolean)
               .join("\n"),
             fields,

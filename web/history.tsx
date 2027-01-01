@@ -65,7 +65,9 @@ import {
   tentative,
   when,
   CopyText,
+  emphasis,
 } from "./common";
+import { inlineParts } from "../src/display";
 import type { Entry, Graph, Media } from "../src/graph";
 function MentionText({
   ctx,
@@ -76,25 +78,26 @@ function MentionText({
   text: string;
   ids?: string[];
 }) {
-  const parts = ctx.mentions?.(text, ids);
+  if (!ctx.mentions) return <>{emphasis(text)}</>;
   return (
     <>
-      {parts
-        ? parts.map(({ id, text }, i) =>
-            id ? (
-              <button
-                className="profileMention"
-                type="button"
-                key={i}
-                onClick={() => ctx.pick("person", id)}
-              >
-                <bdi>{text}</bdi>
-              </button>
-            ) : (
-              text
-            ),
-          )
-        : text}
+      {inlineParts(text).map(({ tag: Tag, text }, i) => {
+        const parts = ctx.mentions!(text, ids).map((part, k) =>
+          part.id ? (
+            <button
+              className="profileMention"
+              type="button"
+              key={k}
+              onClick={() => ctx.pick("person", part.id!)}
+            >
+              <bdi>{part.text}</bdi>
+            </button>
+          ) : (
+            part.text
+          ),
+        );
+        return Tag ? <Tag key={i}>{parts}</Tag> : parts;
+      })}
     </>
   );
 }
@@ -1098,7 +1101,7 @@ export function Detail({
                 <bdi key={i}>{v}</bdi>
               ))}
             </div>
-            {o.note && <p dir="auto">{o.note}</p>}
+            {o.note && <p dir="auto">{emphasis(o.note)}</p>}
             {o.places?.map((place) => (
               <button
                 key={place}

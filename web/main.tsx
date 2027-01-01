@@ -25,6 +25,8 @@ import {
   type Selection,
 } from "./common";
 import type { Graph } from "../src/graph";
+import { isUnnamed, localDate, dictionaryText } from "../src/display";
+import { translate, type Translations } from "../src/translate";
 import { Tree } from "./tree";
 import { Timeline, Find, Detail } from "./history";
 import { Sources } from "./sources";
@@ -34,13 +36,15 @@ import "./sources.css";
 import "./reader.css";
 import "./filters.css";
 const Globe = lazy(() => import("./globe").then((m) => ({ default: m.Globe })));
-const views = ["Tree", "Timeline", "Globe", "Sources"];
+const Graph = lazy(() => import("./graph").then((m) => ({ default: m.Graph })));
+const views = ["Tree", "Timeline", "Graph", "Globe", "Sources"];
 const staticPage = document.querySelector<HTMLMetaElement>(
   'meta[name="family-static"]',
 );
 const siteRoot = new URL("./", document.baseURI);
 type Data = {
   graph: Graph;
+  translations?: Translations;
   attached: string[];
   mode: "serve" | "host" | "demo" | "static";
   site: {
@@ -111,7 +115,29 @@ function App() {
       })
       .catch((e) => err(e.message));
   }, []);
-  if (data) return <Explorer data={data} language={language} />;
+  const strings = data?.translations?.[isHebrew() ? "he" : "en"];
+  const hebrew = isHebrew();
+  const shown = useMemo(() => {
+    if (!data) return data;
+    const graph = strings ? translate(data.graph, strings) : { ...data.graph };
+    graph.people = graph.people.map((p, i) => ({
+      ...p,
+      aliases: [
+        ...new Set([
+          ...(p.aliases || []),
+          dictionaryText(
+            data.graph.people[i].name,
+            data.translations?.[hebrew ? "en" : "he"],
+          ),
+        ]),
+      ].filter((s) => s !== p.name && !isUnnamed({ ...p, name: s })),
+      name: isUnnamed(p) ? ui("Unknown person") : p.name,
+      born: p.born && localDate(p.born, hebrew),
+      died: p.died && localDate(p.died, hebrew),
+    }));
+    return { ...data, graph };
+  }, [data, strings, hebrew]);
+  if (shown) return <Explorer data={shown} language={language} />;
   const route = location.hash.slice(1).split("/")[0];
   if (!error)
     return <Loading header view={views.includes(route) ? route : "Tree"} />;
@@ -174,7 +200,8 @@ function Unlock() {
 const layoutKey = "family.treeLayout:" + siteRoot.pathname;
 function savedLayout() {
   try {
-    if (localStorage.getItem(layoutKey) === "Tree") return "Tree";
+    const saved = localStorage.getItem(layoutKey);
+    if (saved === "Tree" || saved === "Graph") return saved;
   } catch {}
   return "Fan";
 }
@@ -214,7 +241,13 @@ function Explorer({
   const [nav, update] = useState(read);
   const { history, focus, view } = nav;
   const [layout, setLayout] = useState(savedLayout);
-  const inTree = view === "Tree" || view === "Fan";
+  const inTree = view === "Tree" || view === "Fan" || view === "Graph";
+  const switchLayout = (choice: string) => {
+    try {
+      localStorage.setItem(layoutKey, choice);
+    } catch {}
+    go(choice);
+  };
   useEffect(() => {
     if (inTree) setLayout(view);
   }, [view, inTree]);
@@ -240,6 +273,8 @@ function Explorer({
   };
   useEffect(() => {
     document.title = g.title;
+  }, [g.title]);
+  useEffect(() => {
     const hash = () => update(read());
     window.addEventListener("hashchange", hash);
     return () => window.removeEventListener("hashchange", hash);
@@ -343,12 +378,13 @@ function Explorer({
           </div>
         </div>
         <nav aria-label={ui("View")}>
-          {(g.people.length ? views : ["Sources"]).map((v) => (
+          {(g.people.length
+            ? views.filter((v) => v !== "Graph")
+            : ["Sources"]
+          ).map((v) => (
             <button
               key={v}
-              aria-current={
-                (view === "Fan" ? "Tree" : view) === v ? "page" : undefined
-              }
+              aria-current={(inTree ? "Tree" : view) === v ? "page" : undefined}
               onClick={() => go(v === "Tree" ? layout : v)}
             >
               {ui(v)}
@@ -418,15 +454,14 @@ function Explorer({
             {...ctx}
             findPerson={() => open("Search")}
             fan={view === "Fan"}
-            switchView={(choice) => {
-              try {
-                localStorage.setItem(layoutKey, choice);
-              } catch {}
-              go(choice);
-            }}
+            switchView={switchLayout}
           />
         ) : view === "Timeline" ? (
           <Timeline {...ctx} />
+        ) : view === "Graph" ? (
+          <Suspense fallback={<Loading view="Graph" />}>
+            <Graph {...ctx} switchView={switchLayout} />
+          </Suspense>
         ) : view === "Sources" ? (
           <Sources {...ctx} onRows={setShelf} />
         ) : (

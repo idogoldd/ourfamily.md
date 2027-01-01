@@ -36,9 +36,24 @@ Alternatively, run `npm start -- ../my-archive` and choose **Open editor** in th
 | Open a profile | Double-click or double-tap a tree card, search **People**, or follow a linked name in a story, Atlas, Timeline or Sources. On a focused tree card, Space selects and Enter opens. |
 | Find someone without changing the center | In their profile choose **Show in tree**. If the view expands temporarily, **Reset** returns to the previous view. |
 | Change the center and title | Choose **Center tree here** on a profile or **Tree settings → Center the tree on**. The choice changes the view and leaves relationships intact. |
-| Change the layout | In **Tree settings** choose **Generations**, **Sideways** or **Fan chart**. The fan shows ancestors. A dashed edge marks an uncertain link. Use the generation controls, **Show all generations** or **Automatic with zoom** where available. The center counts as generation one. |
+| Change the layout | In **Tree settings** choose **Generations**, **Sideways**, **Fan chart** or **Connections**. The fan shows ancestors. Use the generation controls, **Show all generations** or **Automatic with zoom** where available. The center counts as generation one. |
 | See two families | In the top dropdown choose **Both families**. Select **First person** and **Second person**, then **Show both families**. Use **Change pair** to replace them. Each fan shows one person’s ancestors. Choosing a pair creates no family link. |
 | Browse other branches | Choose **Centered tree**, **Everyone** or a branch from the dropdown. **Show bar** adds a scrollable row. **Hide bar** leaves the dropdown available. |
+
+### Explore Connections
+
+1. Choose **Everyone** for the whole archive, **Both families** for a pair or a branch from the top menu. Open **Tree settings → Layout → Connections**. This view is useful when there are several paths between relatives.
+2. Search the list in the settings panel in either language. People with more links appear first and have larger circles. Gold lines join partners.
+3. Drag a circle to separate overlapping names. Drag the background to move around, or zoom in. Positions can reset when the view changes. Moving a circle leaves family relationships intact.
+4. Tap two people to compare them or double-tap one to open their profile. On the website, choose **Connections** in the layout menu and click once to open a profile.
+
+### Record confidence
+
+In **Edit profile**, choose **Profile confidence**. Expand **Relationship confidence** to assess each direct link separately. For example, a birth record might document someone's identity while the relationship to a proposed parent is still **Likely**. Add the reason to the notes. When you add a relative, check the suggested **Reported** rating.
+
+Use **Tree settings → Confidence** to find records at one level or **Unrated**. The tree keeps both ends of matching links visible. Dotted lines indicate **Likely**. Dashed lines indicate **Possible** or **Disputed**. Choose **All levels** to reset. A filter only dims records. Use **Cut the tree** to control who gets a copy of which records.
+
+Read-only copies can filter. Editable copies can suggest new ratings. Keep profile details selected when sharing a person's rating. Check suggested ratings during the [merge](#merge-returned-changes).
 
 ### Correct a profile or add a relative
 
@@ -53,6 +68,20 @@ Alternatively, run `npm start -- ../my-archive` and choose **Open editor** in th
 3. In **Stories**, search the wording or use **Filter by person**. **Any selected person** finds stories involving at least one selected person. **Everyone selected** requires all of them. Use **Clear filters** before a new search.
 
 Automatic translation of supported story and profile text depends on a compatible language pack already available in the browser. The editor sends no text to an external translation service. If a translation is missing or inaccurate, use **Edit translation** or **Edit translations**, then **Save translations**. Recheck a translation when you change its original wording. Save the updated HTML to keep it.
+
+### Format text and reuse translations
+
+Select words in a story, profile note or its translation and choose **Bold** or **Italic**. Use **Ctrl+B** or **Ctrl+I** on a keyboard, or **⌘B** and **⌘I** on a Mac. The editor saves `**bold**` and `*italic*` as plain text. Place the marks within one line. Linked names still open profiles.
+
+An archive can include `translations/en.json` and `translations/he.json`. The editor checks the whole field first, then individual lines. An exact manual translation for that field takes priority. If the original changes, review the new wording in both languages.
+
+1. In the owner file, open **Save copy → Export translations** and choose a language. Save the updated HTML separately to keep working.
+2. Review the downloaded JSON privately. It contains matching dictionary entries and reusable manual translations. Conflicting translations of the same text, oversized entries and automatic suggestions alone are omitted. Field-specific edits remain in the saved HTML.
+3. Merge approved entries into the corresponding [archive dictionary](../FORMAT.md#translations). Preserve any other entries already there. Generating a new editor or website reads the updated file. Downloading the JSON leaves the archive unchanged.
+
+### Check imported people
+
+An unnamed record appears as **Unknown person**. Compare events and relatives before adding a name. The same label can refer to several people. The profile keeps the date qualifiers **about**, **before** and **after**. For a previous import, [preview possible repairs](operations.md#repair-an-earlier-gedcom-import).
 
 ## Tag a picture and choose portraits
 
@@ -82,7 +111,7 @@ Automatic translation of supported story and profile text depends on a compatibl
 
 **Remove content linked only to people left out** starts checked. A story tagged to two people remains eligible if one stays. Clearing the box can include items with no remaining person under the starting profile. **Names and relationships only** clears optional content. Names, gender and family connections can still identify people.
 
-Read the text and translations and inspect the whole image. A removed person can still be mentioned or visible. Deselect the entire item if necessary. To share a face crop alone, keep its **Portraits** entry and deselect the full group photo under **Photos**. Read-only mode hides editing controls. Anyone with the file can inspect its embedded data.
+A branch carries dictionary entries that match the remaining text. Review repeated phrases, text and translations and inspect the whole image. A removed person can still be mentioned or visible. Deselect the entire item if necessary. To share a face crop alone, keep its **Portraits** entry and deselect the full group photo under **Photos**. Read-only mode hides editing controls. Anyone with the file can inspect its embedded data.
 
 ## Merge returned changes
 
@@ -94,7 +123,7 @@ Read the text and translations and inspect the whole image. A removed person can
 
 | Included in a return | Stays local or needs a separate message |
 | --- | --- |
-| New people and relationships, suggested display and Hebrew names, birth and death text, profile notes | Deletions, cleared fields, gender, birthplace events and source changes |
+| New people and relationships, profile and relationship ratings, suggested display and Hebrew names, birth and death text, profile notes | Deletions, cleared fields, gender, birthplace events and source changes |
 | New stories and new tagged pictures with captions | Edits to existing stories or pictures, manual translations, face frames, portrait choices and layout |
 
 ### Try the full exchange in five minutes

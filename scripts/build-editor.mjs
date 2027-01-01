@@ -84,6 +84,23 @@ const mark = shell
 const frame = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><style>${fonts}${css}
 body.read-only .archive-add,body.read-only .archive-backup,body.read-only .archive-foot a{display:none!important}
 </style></head><body><div id="root"></div>${script(`window.sessionAtlas=parent.familyAtlasSession;window.sessionAtlas.sprig="data:image/svg+xml;base64,${base64(mark)}";window.FamilyKinship=window.sessionAtlas.kin;${js}`)}</body></html>`;
+const helpers = await build({
+  root,
+  configFile: false,
+  publicDir: false,
+  build: {
+    write: false,
+    target: "es2022",
+    minify: true,
+    lib: {
+      entry: root + "portable-tools.ts",
+      formats: ["iife"],
+      name: "FamilyTools",
+    },
+  },
+});
+const [bundle] = (Array.isArray(helpers) ? helpers[0] : helpers).output;
+if (!bundle?.isEntry) throw Error("Missing portable tools");
 const modules = [
   "kinship",
   "mentions",
@@ -92,8 +109,11 @@ const modules = [
   "he",
   "words",
   "controls",
+  "format",
   "translate",
   "library",
+  "network",
+  "confidence",
   "workspace",
   "album",
   "pictures",
@@ -111,6 +131,8 @@ const modules = [
 // A classic script can run directly from file:// without fetching modules.
 const program =
   `"use strict";\nconst start=JSON.parse(document.getElementById("tree-data").textContent);\n` +
+  bundle.code +
+  "\n;\n" +
   modules.map((name) => editor(name + ".js")).join("\n;\n");
 new Script(program, { filename: "editor.js" });
 const notices = file("LICENSE") + "\n" + file("web/public/notices.txt");

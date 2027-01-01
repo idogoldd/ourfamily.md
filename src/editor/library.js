@@ -60,7 +60,10 @@ const library = (() => {
   const images = () => g.media.filter((m) => start.images?.[m.id]);
   const file = (m) => start.images[m.id];
   const caption = (m) =>
-    pairView.code === "he" && m.translation ? m.translation : m.caption;
+    bilingual.lookup(m, "caption", pairView.code)?.text ||
+    (pairView.code === "he" && m.translation && !m.transcription
+      ? m.translation
+      : m.caption);
   const source = (id) => g.sources.find((s) => s.id === id);
   const idsFor = (s) => [
     ...new Set([
@@ -185,7 +188,7 @@ const library = (() => {
             item.translation,
             item.repository,
             item.reference,
-            ...["title", "text", "citation"].flatMap((f) =>
+            ...["title", "text", "citation", "caption"].flatMap((f) =>
               item[f] ? localized(item, f) : [],
             ),
             ...ids.flatMap((id) => names.get(id) || []),

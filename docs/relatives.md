@@ -6,6 +6,8 @@
 
 **Explore.** Switch languages at the top. Search **People** in English or Hebrew. Tap two names once each to see their relationship. Choose **Reset** to start over. Double-tap a person for their profile, stories and pictures.
 
+Choose **Tree settings → Connections** to see how branches meet. Drag circles apart to see names. **Confidence** highlights records and links by how certain the contributor is. In an editable copy you can suggest a different rating in **Edit profile** and explain it in the notes.
+
 **If you received an editable copy**
 
 1. Choose **Edit profile** to suggest a name, date or note. For **Add relative**, search for the person first. Mention how you know a fact and flag anything uncertain.
@@ -20,6 +22,8 @@ If editing is unavailable, ask the sender for an **Editable copy** or send a wri
 **שמרו את קובץ ה־HTML** שקיבלתם ממקור מוכר ופתחו אותו בדפדפן. תצוגה מקדימה בדואר עלולה להסתיר את הכפתורים. אפשר לעיין בעץ גם ללא חיבור לרשת. אין צורך בחשבון או בהתקנה. שמרו את הקובץ בפרטיות.
 
 **החליפו שפה בראש העמוד.** בלשונית **אנשים** אפשר לחפש בעברית או באנגלית. לחצו פעם אחת על כל אחד משני אנשים כדי לראות את הקשר ביניהם. בחרו **איפוס** להתחלה מחדש. לחיצה כפולה פותחת את הכרטיס, הסיפורים והתמונות.
+
+בתוך **הגדרות העץ** בחרו **קשרים** כדי לראות היכן נפגשים הענפים. אפשר להפריד בין שמות חופפים בגרירת העיגולים. הסינון לפי **רמת ודאות** מציג את הערכת מי שתיעד את המידע. בעותק לעריכה אפשר להציע דירוג אחר דרך **עריכת כרטיס** ולהסביר אותו בהערות.
 
 **אם קיבלתם עותק לעריכה**
 

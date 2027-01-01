@@ -21,6 +21,7 @@ const workspace = (() => {
       vertical: "Generations",
       side: "Sideways",
       fan: "Fan chart",
+      network: "Connections",
       single: "1 generation",
       generations: "generations",
       whole: "Show all generations",
@@ -59,6 +60,7 @@ const workspace = (() => {
       vertical: "דורות",
       side: "לרוחב",
       fan: "מניפה",
+      network: "קשרים",
       single: "דור אחד",
       generations: "דורות",
       whole: "הצגת כל הדורות",
@@ -93,6 +95,8 @@ const workspace = (() => {
   };
   const t = (k) => words[pairView.code]?.[k] || words.en[k];
   const icons = {
+    network:
+      "M12 9a3 3 0 1 1 0-6a3 3 0 1 1 0 6M5 21a3 3 0 1 1 0-6a3 3 0 1 1 0 6M19 21a3 3 0 1 1 0-6a3 3 0 1 1 0 6M6.5 15L11 9M13 9L17.5 15M8 18H16",
     vertical: "M3 5h8v4H3zM14 5h7v4h-7zM7 15h10v4H7zM7 9v3h10V9M12 12v3",
     side: "M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3",
     fan: "M3 17a10 10 0 1 1 18 0L12 20zM12 20V3M12 20L5 7M12 20l7-13",
@@ -114,7 +118,7 @@ const workspace = (() => {
       if (
         saved &&
         p(saved.id) &&
-        ["vertical", "side", "fan"].includes(saved.layout) &&
+        ["vertical", "side", "fan", "network"].includes(saved.layout) &&
         Number.isInteger(saved.depth) &&
         saved.depth >= 0
       )
@@ -370,6 +374,7 @@ const workspace = (() => {
           !["rejected", "disproved"].includes(r.status),
       ),
     };
+    if (state.layout === "network") return network.diagram(branch, ids);
     const d = layout(branch, branch.root),
       side = state.layout === "side";
     if (side) {
@@ -405,7 +410,16 @@ const workspace = (() => {
           .join(""),
       )
       .join("");
-    const svg = `<svg class="lines ${side ? "side-lines" : ""}" width="1" height="1" aria-hidden="true">${lines}</svg>`;
+    const route = d.edge || Kin.routes.geometry(d);
+    const marks = branch.relationships
+      .map((link) => {
+        const path = route({ ...link, link });
+        return path
+          ? `<path data-evidence="${esc(link.status)}" class="evidence-route" fill="none" d="${path}"/>`
+          : "";
+      })
+      .join("");
+    const svg = `<svg class="lines ${side ? "side-lines" : ""}" width="1" height="1" aria-hidden="true">${lines}${marks}</svg>`;
     return {
       d,
       ids,
@@ -434,6 +448,7 @@ const workspace = (() => {
     scene = $("#tree");
     pairView.init(d, ids);
     bindScene();
+    if (layout === "network") return network.bind();
     if (scope === "core") return dual.frame(d, left, top);
     if (layout !== "fan" && zoom < 0.67) {
       const center = d.nodes.find((n) => n.id === root());
@@ -518,7 +533,7 @@ const workspace = (() => {
     panel.innerHTML = `<div class="panel-row"><span class="eyebrow">${t("center")}</span><button data-tool="toggle" aria-label="${t("hide")}" title="${t("hide")}">×</button></div>
     <button class="panel-person" data-tool="pick">${pictures.head(root()) || "<i>" + esc(initials) + "</i>"}<bdi>${esc(name())}</bdi>⌄</button>
     <div class="tree-search"><input type="search" dir="auto" autocomplete="off" placeholder="${t("choose")}" aria-label="${t("center")}"><div class="tree-matches" hidden></div></div>
-    <div class="panel-division"><div class="eyebrow">${t("layout")}</div><div class="panel-layout">${["vertical", "side", "fan"].map((k) => `<button data-layout="${k}" aria-pressed="${centered() && state.layout === k}">${icon(k)}${t(k)}</button>`).join("")}</div></div>
+    <div class="panel-division"><div class="eyebrow">${t("layout")}</div><div class="panel-layout">${["vertical", "side", "fan", "network"].map((k) => `<button data-layout="${k}" aria-pressed="${centered() && state.layout === k}">${icon(k)}${t(k)}</button>`).join("")}</div></div>
     <div class="panel-division"><div class="eyebrow">${t("generations")}</div>
     <div class="panel-depth"><button data-tool="less" aria-label="${t("less")}" ${depth === 1 || max === 1 ? "disabled" : ""}>−</button><b aria-live="polite">${depth === 1 ? t("single") : depth ? depth + " " + t("generations") : t("all")}</b><button data-tool="more" aria-label="${t("more")}" ${!depth || depth >= max ? "disabled" : ""}>＋</button></div>
     <p>${fan ? (max === 1 ? t("none") : t("fanHint")) : t("hint")}</p>
@@ -728,6 +743,7 @@ const workspace = (() => {
             end: child.start + (i + 1) * angle,
             color,
             uncertain: tentative(r) || tentative(person),
+            confidence: r.status || "",
           },
           new Set([...seen, r.from]),
           family,
@@ -856,7 +872,7 @@ const workspace = (() => {
         const shape = s.depth
           ? `<path d="${wedge(s)}" fill="${s.color}"/>`
           : `<circle r="${core}" fill="#193f36"/>`;
-        return `<g data-act="person:${esc(q.id)}" tabindex="0" role="button" aria-label="${esc(label)}" data-band="${s.depth}" class="fan-person ${s.uncertain ? "uncertain" : ""}"><title>${esc(label + " · " + relativeRole(q.id))}</title>${shape}<g transform="translate(${x} ${y}) rotate(${angle})" text-anchor="middle" pointer-events="none">${photo}${text.map((line, i) => `<text data-copy direction="${isHe(label) ? "rtl" : "ltr"}" y="${(i - (text.length - 1) / 2) * size * 1.1 + size * 0.33 + (photo ? 18 : 0)}" font-size="${size}">${esc(line)}</text>`).join("")}</g></g>`;
+        return `<g data-act="person:${esc(q.id)}" tabindex="0" role="button" aria-label="${esc(label)}" data-band="${s.depth}" data-evidence="${esc(s.confidence || q.status)}" class="fan-person ${s.uncertain ? "uncertain" : ""}"><title>${esc(label + " · " + relativeRole(q.id))}</title>${shape}<g transform="translate(${x} ${y}) rotate(${angle})" text-anchor="middle" pointer-events="none">${photo}${text.map((line, i) => `<text data-copy direction="${isHe(label) ? "rtl" : "ltr"}" y="${(i - (text.length - 1) / 2) * size * 1.1 + size * 0.33 + (photo ? 18 : 0)}" font-size="${size}">${esc(line)}</text>`).join("")}</g></g>`;
       })
       .join("");
     const edge = (e) => gates.get([e.from, e.to].sort().join(",")) || "";

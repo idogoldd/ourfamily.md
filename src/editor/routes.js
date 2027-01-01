@@ -137,7 +137,7 @@
     svg.querySelector(".kin-links")?.remove();
     const group = tag("g");
     group.setAttribute("class", "kin-links");
-    for (const { d, weak, id } of paths) {
+    for (const { d, weak, likely, id } of paths) {
       if (!d) continue;
       const path = tag("path");
       path.setAttribute("d", d);
@@ -148,7 +148,7 @@
       path.setAttribute("vector-effect", "non-scaling-stroke");
       path.setAttribute("stroke-linecap", "round");
       path.setAttribute("stroke-linejoin", "round");
-      if (weak) path.setAttribute("stroke-dasharray", "7 8");
+      if (weak) path.setAttribute("stroke-dasharray", likely ? "1 5" : "7 8");
       group.append(path);
     }
     if (group.childElementCount) svg.append(group);

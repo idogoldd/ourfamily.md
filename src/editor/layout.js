@@ -13,7 +13,7 @@ const label = (r, id) =>
           ? "Niece or nephew"
           : "Aunt or uncle"
         : r.kind;
-const tentative = (r) => r.status === "possible" || r.status === "disputed";
+const tentative = (r) => Kin.uncertain(r);
 
 // A partner or co-parent group travels together when spacing the generations.
 // Sharing a child affects placement only. It never draws a marriage.

@@ -1,3 +1,5 @@
+import { gedcomRepairs } from "./gedcom.ts";
+import { relevant } from "./translate.ts";
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, extname } from "node:path";
@@ -12,6 +14,8 @@ export const editorTemplate = join(home, "build", "editor.html");
 export function editorHtml(archive: Archive, media = false) {
   const { study, ...g } = archive.graph;
   check(g.people.length, "Add at least one person before opening the editor.");
+  const repaired = new Map(gedcomRepairs(g).map((p) => [p.id, p]));
+  g.people = g.people.map((p) => repaired.get(p.id) || p);
   g.root ||= g.people[0].id;
   const images: Record<string, string> = Object.create(null);
   if (media) {
@@ -28,6 +32,7 @@ export function editorHtml(archive: Archive, media = false) {
   const data = JSON.stringify({
     g,
     archive: randomUUID(),
+    dictionary: relevant(g, archive.translations || {}),
     images,
     branch: { mode: "owner", lang, unlinked: [] },
   }).replaceAll("<", "\\u003c");

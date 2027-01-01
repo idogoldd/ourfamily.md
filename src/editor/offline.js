@@ -81,6 +81,7 @@ const portableAtlas = (() => {
       images: start.images || {},
       data: {
         graph: g,
+        dictionary: start.dictionary,
         translations,
         album,
         attached: g.media.filter((m) => library.has(m)).map((m) => m.id),

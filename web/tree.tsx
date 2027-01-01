@@ -1,3 +1,4 @@
+import { LayoutChoice, useConfidence } from "./tree-tools";
 import { ui, isHebrew } from "./language";
 import { beginTreePinch, treeScale } from "./navigation";
 import {
@@ -60,6 +61,7 @@ export function Tree({
   fan: boolean;
   switchView: (view: string) => void;
 }) {
+  const evidence = useConfidence(g);
   const [tracing, trace] = useState("");
   const [phone, small] = useState(window.innerWidth < 650);
   const [landscape, setLandscape] = useState(isShortScreen);
@@ -457,23 +459,8 @@ export function Tree({
                 </select>
               </label>
             )}
-            <label className="layoutChoice">
-              {fan ? <ChartPie /> : <Network />}
-              <span>{ui(fan ? "Fan chart" : "Classic tree")}</span>
-              <ChevronDown />
-              <select
-                aria-label={ui("Tree layout")}
-                value={fan ? "Fan" : "Tree"}
-                onChange={(e) => switchView(e.target.value)}
-              >
-                <option value="Tree">
-                  {ui("Classic tree")} · {ui("All relatives and generations")}
-                </option>
-                <option value="Fan">
-                  {ui("Fan chart")} · {ui("Parents and their ancestors")}
-                </option>
-              </select>
-            </label>
+            {evidence.control}
+            <LayoutChoice value={fan ? "Fan" : "Tree"} onChange={switchView} />
           </div>
         )}
         <div className="toolbar">
@@ -560,6 +547,7 @@ export function Tree({
       <div className="worldTree" ref={layer}>
         {chart ? (
           <Fan
+            matches={evidence.ids}
             chart={chart}
             pick={pick}
             scale={scale}
@@ -576,6 +564,11 @@ export function Tree({
                 <g
                   key={i}
                   transform={direction < 0 ? "scale(-1 1)" : undefined}
+                  opacity={
+                    evidence.ids && !members.some((id) => evidence.ids!.has(id))
+                      ? 0.18
+                      : 1
+                  }
                   data-tone={tone}
                   data-trace={roles ? members.includes(tracing) : undefined}
                   style={{ strokeWidth: Math.max(2, 1.15 / scale) }}
@@ -626,7 +619,14 @@ export function Tree({
                     className={
                       "person" +
                       (id === focus ? " chosen" : "") +
-                      (tentative(p) ? " possible" : "")
+                      (tentative(p)
+                        ? p.status === "likely"
+                          ? " likely"
+                          : " possible"
+                        : "")
+                    }
+                    data-muted={
+                      (evidence.ids && !evidence.ids.has(id)) || undefined
                     }
                     data-id={id}
                     onClick={() => pick("person", id)}

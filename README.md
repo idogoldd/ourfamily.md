@@ -8,6 +8,8 @@ This [fork of OurFamily.md](https://github.com/idogoldd/ourfamily.md) adds an En
 
 [Editor guide](docs/editor.md) · [מדריך לעורך בעברית](docs/editor.he.md) · [Setup, backups and troubleshooting](docs/operations.md) · [Website demo](#try-the-demo) · [Invite relatives](#invite-your-family) · [File format](FORMAT.md)
 
+**New in this fork** · [Explore Connections and rate evidence](docs/editor.md#explore-connections) · [Format stories and reuse translations](docs/editor.md#format-text-and-reuse-translations) · [Check earlier GEDCOM imports](docs/operations.md#repair-an-earlier-gedcom-import)
+
 ## Try the offline editor
 
 Install [Node.js 24](https://nodejs.org/) and Git. Run these commands in a directory with room for the software and a separate practice archive. Use fresh paths for the archive and HTML file.
@@ -46,6 +48,8 @@ Open [127.0.0.1:8820](http://127.0.0.1:8820) and select **Rosa Marin**. Follow h
 
 The tree opens as an ancestor fan. On a phone, it starts with up to three generations. Pinch to reveal older generations or tap an outer ring to zoom to a branch. Pan across to explore another branch.
 
+Choose **Connections** in the layout menu to see partnerships and overlapping branches on a single map. Search the list to locate a person and drag nodes apart. The **Confidence** filter keeps the ends of matching links visible.
+
 Switch to the [classic tree](docs/classic.png) to explore everyone on one canvas. All branches are expanded. Hover over a name or press and hold it on a touchscreen to see how the highlighted relatives are connected. Use **Go to person** to jump to a relative or **Fit tree** to see the whole family. Your browser remembers the layout you choose for this site. Shared links still open the layout specified in the link.
 
 **One event connects the views.** Record Rosa’s crossing once. It appears in her life story, on the family timeline and on the globe. A relative can follow the citation back to the letter and see which details are still uncertain.
@@ -76,7 +80,7 @@ Open the checkout in Codex, Claude Code or another agent with file access. Attac
 
 If your agent cannot read an earlier chat, export it or paste the relevant parts. Check its data sharing settings before giving it private material. You can also edit the JSON files by hand. The website reads those files and collects suggestions for review.
 
-**Already have a GEDCOM?** Import into a fresh directory. The importer handles a subset of 5.5, 5.5.1 and 7.0. It saves the original and reports unmapped tags. Review relationship types, sources and media before relying on the import.
+**Already have a GEDCOM?** Import into a fresh directory. The importer handles a subset of 5.5, 5.5.1 and 7.0. It saves the original and reports unmapped tags. The first dated birth and death events supply short profile dates. Missing names get a localized label. Review relationship types, sources and media before relying on the import.
 
 ```sh
 npm run import -- ../tree.ged ../imported
@@ -125,6 +129,7 @@ Only `download` contacts GitHub. It fetches a fixed revision, verifies its check
 | people, relationships | One JSON file per person or direct connection |
 | events, places | Shared events, conflicting dates, local names and migration routes |
 | sources, media, documents, notes | Citations, file descriptions, original bytes and family accounts |
+| translations | Optional English and Hebrew wording for the website and offline copies |
 | research | Questions, searches, readings, claims, tasks, organizations and external IDs |
 | AGENTS.md, CLAUDE.md, guides, schema | Agent instructions, research methods, field definitions and a fictional example |
 
@@ -132,7 +137,15 @@ For an event with two participants, both profiles and the timeline use the same 
 
 ### Website language
 
-Set `site.language` in the archive’s `family.json` to `"he"` for Hebrew (right to left), `"en"` for English (left to right), or `"auto"` for the default. Automatic mode follows the archive title. Before the title is available, it follows the browser language. Visitors can switch in the header, including on the password screen. Their choice takes priority and is saved in that browser for this site. Family names, accounts and documents stay in their original languages.
+Set `site.language` in the archive’s `family.json` to `"he"` for Hebrew (right to left), `"en"` for English (left to right), or `"auto"` for the default. Automatic mode follows the archive title. Before the title is available, it follows the browser language. Visitors can switch in the header, including on the password screen. Their choice takes priority and is saved in that browser for this site. Family names, accounts and documents stay in their original languages unless the archive translates them.
+
+To translate records on the website and in new offline copies, add `translations/en.json` or `translations/he.json` to the archive. Each entry maps the exact original wording to its translation.
+
+```json
+{ "strings": { "רוזה מרין": "Rosa Marin", "סבתא של אדה.": "Ada’s grandmother." } }
+```
+
+Visitors see it when they choose that language. Anything without an entry stays in the original. The records themselves do not change. See the [format](FORMAT.md#translations) for details.
 
 ### Useful commands
 

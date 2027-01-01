@@ -29,7 +29,9 @@
     UU: 2.1,
   };
   const uncertain = (r) =>
-    ["possible", "disputed", "uncertain", "hypothesis"].includes(r.status);
+    ["likely", "possible", "disputed", "uncertain", "hypothesis"].includes(
+      r.status,
+    );
   const registry = new Map();
   function register(code, pack) {
     if (!pack || !code)
