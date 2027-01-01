@@ -68,6 +68,16 @@ npm run validate -- imported
 npm start -- imported
 ```
 
+### Edit an offline copy
+
+With at least one person in your private preview, choose **Open editor**. To create a standalone HTML file from the command line, choose a new output path outside the software checkout.
+
+```sh
+npm run editor -- family ../working-copy.html
+```
+
+The copy contains private display records. Add `--media` to embed supported pictures. Use **Save copy** and reopen the saved file to continue editing. The archive folder and public website stay unchanged. See [Offline editor and branch sharing](docs/editor.md) for what travels with a copy and how to merge changes.
+
 ### Continue with your agent
 
 Open the software checkout and use `$ourfamily` in Codex or `/ourfamily` in Claude Code. Try this with the [practice archive](#resume-an-unfinished-search).

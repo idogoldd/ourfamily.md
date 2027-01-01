@@ -1,3 +1,4 @@
+import { editorHtml } from "./editor.ts";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { getCookie, setCookie } from "hono/cookie";
@@ -124,6 +125,7 @@ export function application(
     );
   const current = () => release || ready();
   if (!hosted) current();
+  const editorEnabled = mode === "serve" && !sample;
   const u = new URL(origin);
   app.use("*", async (c, next) => {
     if (c.req.header("Host") !== u.host) return c.text("Unknown host", 403);
@@ -134,7 +136,9 @@ export function application(
     c.header("X-Content-Type-Options", "nosniff");
     c.header(
       "Content-Security-Policy",
-      "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:",
+      editorEnabled && c.req.path === "/editor"
+        ? "default-src 'none'; script-src 'unsafe-inline'; frame-src 'self' about:; frame-ancestors 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src data:; base-uri 'none'; form-action 'none'"
+        : "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:",
     );
   });
   app.use("/api/*", bodyLimit({ maxSize: 45000 }));
@@ -184,6 +188,10 @@ export function application(
     sessions.delete(getCookie(c, cookie) || "");
     return c.json({ ok: true });
   });
+  if (editorEnabled) {
+    // Serve a local snapshot, without giving the editor any write endpoint.
+    app.get("/editor", (c) => c.html(editorHtml(load(root), true)));
+  }
   app.get("/api/tree", (c) => {
     const { graph, config, attached } = current();
     return c.json({ graph, site: config.site, attached, mode, ai, web });

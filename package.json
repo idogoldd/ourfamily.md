@@ -22,6 +22,7 @@
     "archives": "node bin.mjs archives",
     "find": "node bin.mjs find",
     "resume": "node bin.mjs resume",
+    "editor": "node bin.mjs editor",
     "edition": "node bin.mjs edition",
     "import": "node bin.mjs import",
     "inbox": "node bin.mjs inbox",
@@ -30,7 +31,7 @@
     "export": "node bin.mjs export",
     "schema": "node bin.mjs schema",
     "verify": "npm run check && npm test",
-    "build:viewer": "node --import tsx scripts/schema.ts && node scripts/licenses.mjs && vite build web --outDir ../dist --emptyOutDir",
+    "build:viewer": "node --import tsx scripts/schema.ts && node scripts/licenses.mjs && vite build web --outDir ../dist --emptyOutDir && node scripts/build-editor.mjs",
     "pretest": "npm run build:viewer"
   },
   "dependencies": {

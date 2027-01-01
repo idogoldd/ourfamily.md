@@ -1,3 +1,4 @@
+import { PersonFilter } from "./history";
 import { ui, sourceType, isHebrew } from "./language";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
@@ -81,20 +82,34 @@ export function Sources(ctx: Props & { onRows: (rows: Selection[]) => void }) {
   const { g, attached } = ctx;
   const data = useMemo(() => catalog(g, attached), [g, attached]);
   const [section, sectionSet] = useState<"files" | "citations">(
-      data.files.length ? "files" : "citations",
+      data.citations.length ? "citations" : "files",
     ),
     [expanded, expand] = useState(false),
     [query, setQuery] = useState(""),
     [person, setPerson] = useState(""),
-    [category, setCategory] = useState(""),
+    [types, setTypes] = useState<string[]>([]),
+    [without, setWithout] = useState(false),
+    [availability, setAvailability] = useState(""),
+    [typeQuery, setTypeQuery] = useState(""),
     [sort, setSort] = useState("new"),
     [view, switchView] = useState("grid"),
     [limit, setLimit] = useState(batch);
   const top = useRef<HTMLDivElement>(null);
-  const options = useMemo(
-    () => [...new Set(data.files.map((r) => r.type))].sort(),
-    [data],
+  const picker = useRef<HTMLDetailsElement>(null);
+  const titleOf = (r: CatalogRow) => r.source?.kind || r.type;
+  const typeLabel = (t: string) =>
+    section === "citations" ? sourceType(t) : ui(t);
+  const options = [...new Set(data[section].map(titleOf))].sort((a, b) =>
+    typeLabel(a).localeCompare(typeLabel(b), isHebrew() ? "he" : "en"),
   );
+  useEffect(() => {
+    function outside(e: PointerEvent) {
+      if (picker.current && !picker.current.contains(e.target as Node))
+        picker.current.open = false;
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
   const all = useMemo(
     () => [...data.files, ...data.citations.filter((s) => !s.linked)],
     [data],
@@ -112,20 +127,26 @@ export function Sources(ctx: Props & { onRows: (rows: Selection[]) => void }) {
       data[section].filter(
         (r) =>
           (!person || r.ids.includes(person)) &&
-          (!category ||
-            (category === "available"
-              ? r.available
-              : category === "missing"
-                ? r.media && !r.available
-                : category === "unlinked"
-                  ? r.source && !r.linked
-                  : r.type === category)) &&
+          (!types.length || types.includes(titleOf(r))) &&
+          (!without || !r.linked) &&
+          (!availability || r.available === (availability === "available")) &&
           terms.every((t) => r.search.includes(t)),
       ),
       sort,
       locale,
     );
-  }, [section, category, query, person, sort, data, all, locale]);
+  }, [
+    section,
+    types,
+    without,
+    availability,
+    query,
+    person,
+    sort,
+    data,
+    all,
+    locale,
+  ]);
   useEffect(() => {
     ctx.onRows(
       rows.map((r) => ({ kind: r.media ? "media" : "source", id: r.id })),
@@ -138,12 +159,16 @@ export function Sources(ctx: Props & { onRows: (rows: Selection[]) => void }) {
   const clear = () => {
     setQuery("");
     setSort("new");
-    setCategory("");
+    setTypes([]);
+    setTypeQuery("");
+    setWithout(false);
+    setAvailability("");
     setPerson("");
     if (!data[section].length)
       sectionSet(data.files.length ? "files" : "citations");
     reset();
   };
+  const category = types.length || without || availability;
   const filters = query || category || person || sort !== "new";
   return (
     <div className="sourcesPage" ref={top}>
@@ -188,49 +213,84 @@ export function Sources(ctx: Props & { onRows: (rows: Selection[]) => void }) {
             {(category || person || sort !== "new") && (
               <span>
                 {" "}
-                · {[category, person, sort !== "new"].filter(Boolean).length}
+                ·{" "}
+                {types.length +
+                  [without, availability, person, sort !== "new"].filter(
+                    Boolean,
+                  ).length}
               </span>
             )}
           </button>
-          <select
-            aria-label={ui("Filter by person")}
+          <PersonFilter
+            ctx={ctx}
+            people={persons}
             value={person}
-            onChange={(e) => {
-              setPerson(e.target.value);
+            caption="All people"
+            onSelect={(id) => {
+              setPerson(id);
               reset();
             }}
-          >
-            <option value="">{ui("All people")}</option>
-            {persons.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={ui("Filter by type or availability")}
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              reset();
+          />
+          <details
+            className="sourceTypes"
+            ref={picker}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") e.currentTarget.open = false;
             }}
           >
-            <option value="">{ui("All types")}</option>
-            {section !== "citations" && (
-              <>
-                {options.map((t) => (
-                  <option key={t} value={t}>
-                    {ui(t)}
-                  </option>
-                ))}
-                <option value="available">{ui("Files on hand")}</option>
-                <option value="missing">{ui("Unavailable files")}</option>
-              </>
-            )}
-            {section !== "files" && (
-              <option value="unlinked">{ui("Citations without files")}</option>
-            )}
-          </select>
+            <summary>
+              {types.length
+                ? ui("Type") + " · " + types.length
+                : ui("All types")}{" "}
+              ▾
+            </summary>
+            <div className="typeMenu">
+              <input
+                type="search"
+                dir="auto"
+                value={typeQuery}
+                aria-label={ui("Search types")}
+                placeholder={ui("Search types")}
+                onChange={(e) => setTypeQuery(e.target.value)}
+              />
+              <div>
+                {options
+                  .filter((t) =>
+                    normalize(t + " " + typeLabel(t)).includes(
+                      normalize(typeQuery),
+                    ),
+                  )
+                  .map((t) => (
+                    <label key={t}>
+                      <input
+                        type="checkbox"
+                        checked={types.includes(t)}
+                        onChange={() => {
+                          setTypes(
+                            types.includes(t)
+                              ? types.filter((x) => x !== t)
+                              : [...types, t],
+                          );
+                          reset();
+                        }}
+                      />
+                      <span>{typeLabel(t)}</span>
+                      <small>
+                        {data[section].filter((r) => titleOf(r) === t).length}
+                      </small>
+                    </label>
+                  ))}
+              </div>
+              <button
+                onClick={() => {
+                  setTypeQuery("");
+                  if (picker.current) picker.current.open = false;
+                }}
+              >
+                {ui("Done")}
+              </button>
+            </div>
+          </details>
           <label className="sortBy">
             <ArrowUpDown />
             <select
@@ -257,7 +317,10 @@ export function Sources(ctx: Props & { onRows: (rows: Selection[]) => void }) {
                 aria-pressed={section === k}
                 onClick={() => {
                   sectionSet(k);
-                  setCategory("");
+                  setTypes([]);
+                  setTypeQuery("");
+                  setWithout(false);
+                  setAvailability("");
                   reset();
                 }}
               >
@@ -266,6 +329,35 @@ export function Sources(ctx: Props & { onRows: (rows: Selection[]) => void }) {
               </button>
             ))}
           </div>
+          {section === "citations" ? (
+            <button
+              type="button"
+              className="noFiles"
+              role="switch"
+              aria-checked={without}
+              onClick={() => {
+                setWithout(!without);
+                reset();
+              }}
+            >
+              <i />
+              {ui("Citations without files")}
+            </button>
+          ) : (
+            <select
+              className="availability"
+              value={availability}
+              aria-label={ui("Filter by type or availability")}
+              onChange={(e) => {
+                setAvailability(e.target.value);
+                reset();
+              }}
+            >
+              <option value="">{ui("All files")}</option>
+              <option value="available">{ui("Files on hand")}</option>
+              <option value="missing">{ui("Unavailable files")}</option>
+            </select>
+          )}
           {filters && (
             <button onClick={clear}>
               <X />
@@ -273,6 +365,21 @@ export function Sources(ctx: Props & { onRows: (rows: Selection[]) => void }) {
             </button>
           )}
         </div>
+        {!!types.length && (
+          <div className="activeTypes">
+            {types.map((t) => (
+              <button
+                key={t}
+                onClick={() => {
+                  setTypes(types.filter((x) => x !== t));
+                  reset();
+                }}
+              >
+                {typeLabel(t)} <X />
+              </button>
+            ))}
+          </div>
+        )}
         <div
           className={"catalogCount" + (filters ? " activeCount" : "")}
           role="status"

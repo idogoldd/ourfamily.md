@@ -10,7 +10,11 @@ export type Selection = {
 export type Pick = (kind: Selection["kind"], id: string) => void;
 export type Props = {
   g: Graph;
+  showTimeline?: (id: string) => void;
+  editPerson?: (id: string, field?: string) => void;
+  mentions?: (text: string, ids?: string[]) => { text: string; id?: string }[];
   portraits: Map<string, string>;
+  noteImages?: Record<string, string[]>;
   sourceImages: Map<string, string>;
   sources: Map<string, Graph["sources"][number]>;
   pick: Pick;
@@ -52,6 +56,9 @@ export function setStaticFiles(g: Graph) {
   for (const m of g.media) if (m.filename) staticFiles.set(m.id, m.filename);
 }
 export function file(_fid: string, id: string, preview = false) {
+  if (id.startsWith("data:image/jpeg;base64,")) return id;
+  if (typeof window !== "undefined" && window.sessionAtlas)
+    return window.sessionAtlas.images[id] || "";
   const filename = staticFiles.get(id);
   if (filename)
     return "./files/" + id + "/" + (preview ? "preview.webp" : filename);

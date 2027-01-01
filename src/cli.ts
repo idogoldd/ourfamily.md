@@ -12,6 +12,7 @@ import {
   home,
   directory,
 } from "./files.ts";
+import { editorTemplate, saveEditor } from "./editor.ts";
 import { Directory } from "./navigate.ts";
 import { sample } from "../web/sample.ts";
 import { importGedcom } from "./gedcom.ts";
@@ -64,6 +65,7 @@ function example() {
 const help = `init [new-folder] [--example]    Create an archive, optionally fictional
 demo                            Explore the fictional family
 serve [folder]                  Local preview of all records
+editor folder new.html [--media]  Make a private, editable offline copy
 validate [folder] [--seal]      Check records and files, optionally save missing hashes
 schema [collection]             Print a single field specification
 import file.ged|tree.json [new-folder]
@@ -161,14 +163,26 @@ export async function run(args: string[]) {
     );
     return;
   }
-  if (["serve", "demo", "host"].includes(cmd)) {
-    if (!existsSync(join(home, "dist/index.html"))) {
+  if (["serve", "demo", "host", "editor"].includes(cmd)) {
+    if (cmd === "editor")
+      check(v && w && !target, "Usage: editor folder new.html [--media]");
+    if (
+      !existsSync(join(home, "dist/index.html")) ||
+      (["serve", "editor"].includes(cmd) && !existsSync(editorTemplate))
+    ) {
       const r = spawnSync(
         process.platform === "win32" ? "npm.cmd" : "npm",
         ["run", "build:viewer"],
         { cwd: home, stdio: "inherit", shell: process.platform === "win32" },
       );
       check(r.status === 0, "Build failed. Run npm ci first.");
+    }
+    if (cmd === "editor") {
+      saveEditor(load(root), resolve(w), args.includes("--media"));
+      console.log(
+        "Created a private working copy. Keep the latest saved HTML for future edits and merges.",
+      );
+      return;
     }
     if (cmd === "serve" && !existsSync(root) && !v) {
       create(root, empty("My family"));

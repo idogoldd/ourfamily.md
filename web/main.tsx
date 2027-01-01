@@ -9,6 +9,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { useState, useMemo, useEffect, lazy, Suspense } from "react";
 import {
+  Pencil,
   Search,
   Plus,
   LogOut,
@@ -31,6 +32,7 @@ import { Loading } from "./loading";
 import "./style.css";
 import "./sources.css";
 import "./reader.css";
+import "./filters.css";
 const Globe = lazy(() => import("./globe").then((m) => ({ default: m.Globe })));
 const views = ["Tree", "Timeline", "Globe", "Sources"];
 const staticPage = document.querySelector<HTMLMetaElement>(
@@ -355,6 +357,18 @@ function Explorer({
         </nav>
         <div className="topActions">
           {language}
+          {mode === "serve" && g.people.length > 0 && (
+            <button
+              type="button"
+              aria-label={ui("Open editor")}
+              title={ui("Open editor")}
+              onClick={() =>
+                window.open("./editor", "_blank", "noopener,noreferrer")
+              }
+            >
+              <Pencil /> <span>{ui("Open editor")}</span>
+            </button>
+          )}
           <button
             aria-label={ui("Search")}
             title={ui("Search")}
@@ -402,6 +416,7 @@ function Explorer({
         {view === "Tree" || view === "Fan" ? (
           <Tree
             {...ctx}
+            findPerson={() => open("Search")}
             fan={view === "Fan"}
             switchView={(choice) => {
               try {
