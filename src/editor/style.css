@@ -1560,7 +1560,8 @@ html[dir="rtl"] .path-head {
   z-index: 1;
 }
 #nav .tree-trigger,
-.gender-select .gender-trigger {
+.gender-select .gender-trigger,
+.rating-trigger {
   background: #e8f0e7;
   border: 1px solid #c6d9c9;
   color: #194d38;
@@ -1585,20 +1586,24 @@ html[dir="rtl"] .path-head {
   width: 190px;
 }
 #nav .tree-trigger svg,
-.gender-trigger svg {
+.gender-trigger svg,
+.rating-trigger svg {
   transition: transform 0.15s ease;
 }
 #nav .tree-trigger[aria-expanded="true"] svg,
-.gender-trigger[aria-expanded="true"] svg {
+.gender-trigger[aria-expanded="true"] svg,
+.rating-trigger[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
 #nav .tree-trigger:hover,
-.gender-select .gender-trigger:hover {
+.gender-select .gender-trigger:hover,
+.rating-trigger:hover {
   background: #eff6ed;
   border-color: #99bca3;
 }
 #nav .tree-trigger[aria-expanded="true"],
-.gender-select .gender-trigger[aria-expanded="true"] {
+.gender-select .gender-trigger[aria-expanded="true"],
+.rating-trigger[aria-expanded="true"] {
   background: #f7fbf5;
   border-color: #41805b;
   box-shadow: 0 0 0 3px #34805c1d;
@@ -2859,6 +2864,12 @@ header .title h1,
   .dynamic-node.root-node:not([aria-pressed="true"], .kin-via, .kin-near)
   :is(.role, .alt, strong) {
   color: #fff;
+}
+.dynamic-node .role {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 12px;
+  font-weight: 600;
 }
 .dynamic-node .role,
 .dynamic-node .alt {
@@ -5775,7 +5786,24 @@ html.in-atlas body > :not(.local-atlas) {
     line-height: 1.15;
     font-size: 12px;
   }
-  .branch-copy #footbuttons [data-act="help"] {
+  .branch-copy:not(.owner-copy) #footbuttons [data-act="help"] {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .owner-copy #footbuttons {
+    gap: 1px;
+  }
+  .owner-copy #footbuttons button {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+  .owner-copy footer {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 374px) {
+  .owner-copy #footbuttons [data-act="print"] span {
     display: none;
   }
 }
@@ -6161,7 +6189,19 @@ body .path-title button.profile-mention:hover {
   height: 16px;
   width: 16px;
 }
-#tree-panel .evidence-filter select,
+select[data-rating][data-enhanced] {
+  display: none;
+}
+.rating-trigger {
+  height: auto;
+  color: #194d38;
+  background: var(--cream);
+  font-size: 14px;
+  font-weight: 550;
+}
+#tree-panel .rating-trigger {
+  margin-block: 7px 3px;
+}
 #tree-panel .network-directory input {
   background: white;
   color: var(--ink);

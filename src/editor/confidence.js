@@ -12,7 +12,7 @@ const confidence = (() => {
       : t("Unrated", "ללא דירוג");
   function field(key, value, text) {
     const choices = value ? values : ["", ...values];
-    return `<label data-copy><span dir="auto">${esc(text)}</span><select name="${esc(key)}">${opts(
+    return `<label data-copy><span dir="auto">${esc(text)}</span><select data-rating aria-label="${esc(text)}" name="${esc(key)}">${opts(
       choices.map((k) => [k, level(k)]),
       value || "",
     )}</select></label>`;
@@ -54,11 +54,18 @@ const confidence = (() => {
         : [];
     });
   }
+  function enhance(root) {
+    for (const select of root.querySelectorAll("select[data-rating]")) {
+      const control = FamilyControls.enhance(select, "rating");
+      const label = select.labels?.[0];
+      if (label && control) label.htmlFor = control.trigger.id;
+    }
+  }
   let filter = "";
   function mount(panel) {
     const section = document.createElement("section");
     section.className = "panel-division evidence-filter";
-    section.innerHTML = `<label class="eyebrow" for="confidence-filter">${title()}</label><select id="confidence-filter">${opts([["", t("All levels", "כל הרמות")], ...values.map((v) => [v, level(v)]), ["none", level("")]], filter)}</select><p role="status"></p>`;
+    section.innerHTML = `<label class="eyebrow" for="confidence-filter">${title()}</label><select id="confidence-filter" data-rating aria-label="${title()}">${opts([["", t("All levels", "כל הרמות")], ...values.map((v) => [v, level(v)]), ["none", level("")]], filter)}</select><p role="status"></p>`;
     panel.querySelector(".panel-layout").parentElement.after(section);
     const select = section.querySelector("select");
     const apply = () => {
@@ -114,10 +121,12 @@ const confidence = (() => {
           );
     };
     select.onchange = apply;
+    enhance(section);
     apply();
   }
   return {
     mount,
+    enhance,
     relations,
     changes,
     level,

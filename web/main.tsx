@@ -35,9 +35,19 @@ import "./style.css";
 import "./sources.css";
 import "./reader.css";
 import "./filters.css";
+import "./family.css";
+import { sprigUrl } from "../src/sprig";
+import { Icon } from "./icons";
 const Globe = lazy(() => import("./globe").then((m) => ({ default: m.Globe })));
 const Graph = lazy(() => import("./graph").then((m) => ({ default: m.Graph })));
-const views = ["Tree", "Timeline", "Graph", "Globe", "Sources"];
+const sectionIcons = {
+  Tree: "map",
+  Globe: "globe",
+  Timeline: "calendar",
+  Sources: "sources",
+} as const;
+const sections = Object.keys(sectionIcons) as (keyof typeof sectionIcons)[];
+const views: string[] = [...sections, "Graph"];
 const staticPage = document.querySelector<HTMLMetaElement>(
   'meta[name="family-static"]',
 );
@@ -100,6 +110,7 @@ function App() {
         refresh((v) => v + 1);
       }}
     >
+      <Icon name="language" />
       <span className="languageFull">{isHebrew() ? "English" : "עברית"}</span>
       <span className="languageShort">{isHebrew() ? "EN" : "עב"}</span>
     </button>
@@ -359,14 +370,11 @@ function Explorer({
     );
   return (
     <main className="explorer" data-accent={site.accent} data-view={view}>
-      <header>
-        <div className="familyTitle">
-          <a href="./" aria-label={ui("Home")}>
-            <img src="./swallow.svg" alt="" />
-          </a>
+      <header className="archive-head">
+        <a className="archive-brand" href="./" aria-label={ui("Home")}>
+          <img src={sprigUrl} alt="" />
           <div>
-            <strong dir="auto">{g.title}</strong>
-            <small>
+            <div className="archive-kicker">
               {ui(
                 mode === "demo"
                   ? "Fictional example"
@@ -374,28 +382,33 @@ function Explorer({
                     ? "Family edition"
                     : "Private preview",
               )}
-            </small>
+            </div>
+            <h1 dir="auto" title={g.title}>
+              {g.title}
+            </h1>
           </div>
+        </a>
+        <div className="archive-tabs" role="navigation" aria-label={ui("View")}>
+          {sections
+            .filter((v) => g.people.length || v === "Sources")
+            .map((v) => (
+              <button
+                key={v}
+                aria-current={
+                  (inTree ? "Tree" : view) === v ? "page" : undefined
+                }
+                onClick={() => go(v === "Tree" ? layout : v)}
+              >
+                <Icon name={sectionIcons[v]} />
+                {ui(v === "Globe" ? "Atlas" : v)}
+              </button>
+            ))}
         </div>
-        <nav aria-label={ui("View")}>
-          {(g.people.length
-            ? views.filter((v) => v !== "Graph")
-            : ["Sources"]
-          ).map((v) => (
-            <button
-              key={v}
-              aria-current={(inTree ? "Tree" : view) === v ? "page" : undefined}
-              onClick={() => go(v === "Tree" ? layout : v)}
-            >
-              {ui(v)}
-            </button>
-          ))}
-        </nav>
-        <div className="topActions">
-          {language}
+        <div className="archive-actions site-actions">
           {mode === "serve" && g.people.length > 0 && (
             <button
               type="button"
+              className="archive-backup"
               aria-label={ui("Open editor")}
               title={ui("Open editor")}
               onClick={() =>
@@ -416,7 +429,7 @@ function Explorer({
           </button>
           {data.ai && (
             <button
-              className="soft"
+              className="archive-backup"
               aria-label={ui("Ask the archive")}
               onClick={() => open("Ask the archive")}
             >
@@ -426,7 +439,7 @@ function Explorer({
           )}
           {site.contributions && (
             <button
-              className="soft"
+              className="archive-add"
               aria-label={ui("Add a memory")}
               onClick={() => contribute()}
             >
@@ -446,6 +459,7 @@ function Explorer({
               <LogOut />
             </button>
           )}
+          {language}
         </div>
       </header>
       <div className="stage" key={view}>

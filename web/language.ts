@@ -76,6 +76,7 @@ const hebrew: Record<string, string> = {
   links: "קשרים",
   "Fit the whole family": "התאמת כל המשפחה למסך",
   Globe: "מפה",
+  Atlas: "אטלס",
   Sources: "מקורות",
   organization: "ארגון",
   Organizations: "ארגונים",

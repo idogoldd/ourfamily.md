@@ -1,6 +1,7 @@
 // Assemble only application code here. Records enter later, in editor.ts.
 // Keep the template outside dist so a static publication cannot include it.
 import { build } from "vite";
+import { sprig } from "../src/sprig.ts";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Script } from "node:vm";
@@ -77,13 +78,10 @@ if (!css || !js || files.filter((f) => f.type === "chunk").length !== 1)
   throw Error("Expected one standalone Atlas bundle.");
 const script = (code) =>
   "<script>" + code.replace(/<\/script/gi, "<\\/script") + "</script>";
-const shell = editor("shell.html");
-const mark = shell
-  .match(/<svg class="sprig"[\s\S]*?<\/svg>/)[0]
-  .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
+const shell = editor("shell.html").replace("<!--SPRIG-->", sprig);
 const frame = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><style>${fonts}${css}
 body.read-only .archive-add,body.read-only .archive-backup,body.read-only .archive-foot a{display:none!important}
-</style></head><body><div id="root"></div>${script(`window.sessionAtlas=parent.familyAtlasSession;window.sessionAtlas.sprig="data:image/svg+xml;base64,${base64(mark)}";window.FamilyKinship=window.sessionAtlas.kin;${js}`)}</body></html>`;
+</style></head><body><div id="root"></div>${script(`window.sessionAtlas=parent.familyAtlasSession;window.FamilyKinship=window.sessionAtlas.kin;${js}`)}</body></html>`;
 const helpers = await build({
   root,
   configFile: false,

@@ -8,50 +8,6 @@
   --lead: 1.125rem;
   --title: 1.375rem;
 }
-.explorer header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
-  height: 76px;
-  gap: 16px;
-  padding-inline: 24px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--thin);
-}
-.explorer .familyTitle {
-  gap: 6px;
-  flex: 1 1 auto;
-}
-.familyTitle > div {
-  min-width: 0;
-}
-.explorer .familyTitle a {
-  flex: none;
-}
-.explorer .familyTitle img {
-  width: 28px;
-}
-.explorer .familyTitle strong {
-  font-weight: 500;
-  font-size: 1.5rem;
-  line-height: 1.35;
-}
-.familyTitle strong:dir(ltr) {
-  font-style: italic;
-}
-.explorer .familyTitle small {
-  font-size: 0.75rem;
-  line-height: 1.3;
-}
-.explorer .topActions {
-  flex: 0 0 auto;
-}
-.topActions kbd {
-  font: inherit;
-  color: var(--faded);
-  font-size: 0.8rem;
-  margin-inline-start: 6px;
-}
-.topActions button:not(.language),
 .tree .toolbar,
 .treeMode .layoutChoice,
 .tree .reset {
@@ -59,11 +15,6 @@
   box-shadow: var(--lift);
   border-radius: 30px;
   border: 0;
-}
-.topActions button:not(.language) {
-  padding: 0 15px;
-  min-height: 42px;
-  font-size: var(--caption);
 }
 .treeMode {
   inset: auto;
@@ -245,27 +196,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.explorer nav button {
-  font-size: var(--caption);
-}
-.explorer nav button[aria-current] {
-  background: var(--muted);
-  font-weight: 550;
-  border-radius: 24px;
-}
-.explorer nav button[aria-current]:after {
-  display: none;
-}
 @media (min-width: 741px) {
-  .explorer nav {
-    height: 42px;
-    gap: 0;
-  }
-  .explorer nav button {
-    padding-inline: 16px;
-    border-radius: 24px;
-    white-space: nowrap;
-  }
   .explorer .planet .toolbar {
     bottom: 22px;
   }
@@ -292,18 +223,6 @@
   }
   dialog.detail .content {
     padding: 16px 28px 42px;
-  }
-}
-@media (min-width: 741px) and (max-width: 970px) {
-  .explorer nav button {
-    padding-inline: 10px;
-  }
-  .explorer header {
-    gap: 8px;
-    padding-inline: 12px;
-  }
-  .topActions kbd {
-    display: none;
   }
 }
 .detail .sheetbar b {
@@ -508,10 +427,6 @@
   letter-spacing: normal;
   line-height: 1.35;
 }
-.explorer .familyTitle strong:dir(rtl) {
-  font-size: var(--title);
-  font-weight: 560;
-}
 .explorer .person strong:dir(rtl) {
   font-weight: 530;
   font-size: 1.21rem;
@@ -537,52 +452,10 @@
   font-size: 2rem;
   font-weight: 550;
 }
-:lang(he) .layoutChoice,
-:lang(he) .explorer nav button {
+:lang(he) .layoutChoice {
   font-size: 0.9375rem;
 }
-@media (max-width: 980px) {
-  .topActions kbd {
-    display: none;
-  }
-}
 @media (max-width: 740px) {
-  .explorer header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 54px 44px;
-    gap: 0 4px;
-    height: 100px;
-    padding-inline: 12px;
-  }
-  .explorer .familyTitle strong,
-  .explorer .familyTitle strong:dir(rtl) {
-    font-size: var(--body);
-    max-width: none;
-  }
-  .explorer .topActions button:not(.language) {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-  }
-  .explorer .topActions .language {
-    margin: 0;
-    padding-inline: 6px;
-  }
-  .explorer nav {
-    grid-column: 1/-1;
-    grid-row: 2;
-    padding-bottom: 4px;
-    gap: 0;
-    align-items: center;
-  }
-  .topActions kbd {
-    display: none;
-  }
-  .explorer nav button {
-    height: 38px;
-    font-size: var(--caption);
-    padding-inline: 4px;
-  }
   .tree .treeMode {
     width: max-content;
     top: auto;
@@ -939,20 +812,6 @@ dialog.detail-media:has(.scanFrame)::backdrop {
 @media (max-width: 740px) {
   .explorer {
     padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .explorer .familyTitle small {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-@media (max-width: 1160px) {
-  .explorer .topActions .soft span {
-    display: none;
-  }
-  .explorer .topActions button.soft {
-    padding-inline: 10px;
   }
 }
 
@@ -1375,34 +1234,6 @@ dialog.detail-media:has(.scanFrame)::backdrop {
   stroke-width: 1.5;
   stroke-opacity: 0.88;
 }
-@media (max-width: 740px) {
-  .explorer nav button[aria-current] {
-    border-radius: 0;
-    background: transparent;
-    font-weight: 600;
-  }
-  .explorer nav button[aria-current]::after {
-    display: block;
-    bottom: -4px;
-    inset-inline: 20%;
-    border-radius: 3px;
-  }
-  .explorer .topActions button:not(.language) {
-    width: 44px;
-    height: 44px;
-    box-shadow: none;
-    background: none;
-  }
-  .explorer .topActions .language {
-    min-height: 44px;
-  }
-  .explorer .familyTitle a {
-    padding: 0;
-  }
-  .explorer .familyTitle strong:dir(rtl) {
-    font-size: 0.9375rem;
-  }
-}
 @media (max-width: 380px) {
   .fanTree[data-compact] .treeMode .layoutChoice {
     padding-inline: 6px;
@@ -1423,41 +1254,6 @@ dialog.detail-media:has(.scanFrame)::backdrop {
 }
 .language .languageShort {
   display: none;
-}
-.explorer .topActions .language .languageFull {
-  display: inline;
-}
-@media (max-width: 740px) {
-  .explorer .topActions .language[lang="en"] .languageFull {
-    display: none;
-  }
-  .explorer .topActions .language[lang="en"] .languageShort {
-    display: inline;
-  }
-  .explorer .topActions .language {
-    font-size: 0.8125rem;
-    min-width: 44px;
-    padding: 0;
-  }
-  .explorer .topActions {
-    gap: 0;
-  }
-  .explorer .familyTitle small {
-    font-size: 0.75rem;
-    line-height: 1.4;
-  }
-  .explorer header {
-    padding-inline: 14px 6px;
-  }
-  .explorer nav button {
-    height: 44px;
-  }
-  .explorer nav button[aria-current]::after {
-    bottom: -1px;
-  }
-  .explorer nav {
-    margin-inline-end: 8px;
-  }
 }
 .fanTree[data-compact] .branchList {
   background: color-mix(in srgb, var(--paper) 96%, transparent);

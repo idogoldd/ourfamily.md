@@ -58,6 +58,8 @@ const p = (id) => g.people.find((v) => v.id === id),
 
 const readonly = start.branch.mode === "reader";
 document.documentElement.classList.add("branch-copy");
+if (start.branch.mode === "owner")
+  document.documentElement.classList.add("owner-copy");
 if (readonly) document.documentElement.classList.add("readonly-branch");
 let scope = ["#all", "#core"].includes(location.hash)
   ? location.hash.slice(1)
@@ -1259,7 +1261,25 @@ function changeZoom(
   pose();
 }
 window.onresize = () => {
-  fit(window.matchMedia("print").matches);
+  if (!scene || !$("#map")) return;
+  if (window.matchMedia("print").matches) return fit(true);
+  if (scene.matches(".fan,.network") || scope === "core" || zoom < 0.5)
+    return fit();
+  // Preserve readable card sizes as the viewport narrows. Fit remains explicit.
+  const target = scene.querySelector(".root-node");
+  if (!target) return fit();
+  const bounds = scene.getBoundingClientRect();
+  const card = target.getBoundingClientRect();
+  if (
+    card.left < bounds.left ||
+    card.right > bounds.right ||
+    card.top < bounds.top ||
+    card.bottom > bounds.bottom
+  ) {
+    tx += bounds.left + bounds.width / 2 - card.left - card.width / 2;
+    ty += bounds.top + (bounds.height - 45) / 2 - card.top - card.height / 2;
+    pose();
+  }
 };
 window.onbeforeprint = () => fit(true);
 window.onafterprint = () => fit();
@@ -1490,6 +1510,7 @@ function form(id, relation = "parent", edit = false, joint = "") {
  </form>`,
   );
   genderField.mount(q, false);
+  confidence.enhance(dialog);
   const f = dialog.querySelector("form"),
     el = (k) => f.elements.namedItem(k),
     val = (k) => el(k)?.value?.trim() || "";

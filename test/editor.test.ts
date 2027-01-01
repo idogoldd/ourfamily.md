@@ -16,6 +16,7 @@ import { create, home, load } from "../src/files.ts";
 import { empty, merge } from "../src/graph.ts";
 import { editorHtml, saveEditor } from "../src/editor.ts";
 import { application } from "../src/server.ts";
+import { sprig } from "../src/sprig.ts";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "editor-"));
 function records() {
@@ -85,6 +86,24 @@ test("editor snapshots escape script text, omit research, and never replace file
     "data:image/png;base64," + pixels.toString("base64"),
   );
   assert.equal(load(root).graph.media[0].sha256, undefined);
+});
+
+test("editor and embedded views carry the same self-contained header", (t) => {
+  const dir = tmp();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const root = join(dir, "input");
+  create(root, records());
+  const html = editorHtml(load(root), false);
+  assert.ok(html.includes(sprig));
+  const embedded = html.match(
+    /<script id="atlas-package"[^>]*>([^<]+)<\/script>/,
+  );
+  assert.ok(embedded);
+  const frame = Buffer.from(embedded[1], "base64").toString("utf8");
+  assert.ok(frame.includes(sprig) || frame.includes(encodeURIComponent(sprig)));
+  assert.match(frame, /\.archive-head\b/);
+  assert.doesNotMatch(frame, /<(?:script|img)\b[^>]*\bsrc=["'](?:https?:|\/)/i);
+  assert.doesNotMatch(frame, /<link\b[^>]*\brel=["']stylesheet/i);
 });
 
 test("only private local previews offer the editor", async (t) => {

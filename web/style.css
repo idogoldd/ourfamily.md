@@ -71,9 +71,6 @@ a,
 header,
 .sheetbar,
 .toolbar,
-.topActions,
-.familyTitle,
-nav,
 .switcher,
 .pageTitle,
 .search {
@@ -133,7 +130,6 @@ h1,
 h2,
 h3,
 .brand,
-.familyTitle strong,
 .row strong,
 .person strong {
   font-family: var(--serif);
@@ -190,8 +186,7 @@ button.solid:enabled:hover {
   gap: 0.65rem;
   padding: 0;
 }
-.brand img,
-.familyTitle img {
+.brand img {
   width: 37px;
 }
 .brand:hover {
@@ -383,33 +378,6 @@ details code {
   flex-direction: column;
   overflow: hidden;
 }
-.explorer header {
-  border-bottom: 1px solid var(--thin);
-  background: #fffcf4;
-}
-.familyTitle,
-.topActions {
-  flex: 1;
-}
-.topActions {
-  justify-content: flex-end;
-}
-.familyTitle a {
-  padding: 0;
-  padding-inline-end: 8px;
-}
-.familyTitle strong {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 1.5rem;
-}
-.familyTitle small {
-  font-size: 0.79rem;
-  line-height: 1.7;
-  letter-spacing: 0.01em;
-}
 .menu i {
   position: absolute;
   top: 5px;
@@ -418,30 +386,6 @@ details code {
   height: 7px;
   background: #c65932;
   border-radius: 100%;
-}
-nav {
-  height: 100%;
-  gap: 1rem;
-}
-nav button {
-  height: 100%;
-  color: var(--faded);
-  border-radius: 0;
-  padding-inline: 14px;
-  font-size: 0.99rem;
-  font-weight: 500;
-}
-nav button[aria-current] {
-  color: var(--ink);
-}
-nav button[aria-current]:after {
-  position: absolute;
-  content: "";
-  bottom: 0;
-  left: 7px;
-  right: 7px;
-  height: 2px;
-  background: var(--ink);
 }
 .stage,
 .setup {
@@ -903,20 +847,8 @@ button[aria-pressed="true"] {
     background-size: auto 67vh;
     background-position: 18% 100%;
   }
-  .explorer header {
-    height: 72px;
-  }
-  .familyTitle strong {
-    font-size: 1.25rem;
-  }
-  .familyTitle img {
-    width: 30px;
-  }
   .share span {
     display: none;
-  }
-  .explorer nav {
-    gap: 0;
   }
 }
 @media (max-width: 740px) {
@@ -961,35 +893,6 @@ button[aria-pressed="true"] {
   }
   .intro a {
     font-size: 0.93rem;
-  }
-  .explorer header {
-    height: 64px;
-    padding: 0 13px;
-    gap: 6px;
-  }
-  .familyTitle a {
-    padding: 0;
-  }
-  .topActions {
-    flex: none;
-    gap: 2px;
-  }
-  .familyTitle strong {
-    font-size: 1.18rem;
-    max-width: 45vw;
-  }
-  .familyTitle small {
-    font-size: 0.72rem;
-  }
-  .familyTitle img {
-    width: 24px;
-  }
-  .topActions .soft {
-    padding: 0 10px;
-    font-size: 0.85rem;
-  }
-  .explorer nav button {
-    flex: 1;
   }
   .content {
     padding: 20px 21px max(36px, env(safe-area-inset-bottom));
@@ -1169,32 +1072,13 @@ button[aria-pressed="true"] {
   .tree .limb {
     isolation: isolate;
   }
-  .familyTitle strong {
-    max-width: 41vw;
-  }
 }
 @media (max-width: 355px) {
-  .familyTitle img {
-    display: none;
-  }
-  .familyTitle strong {
-    max-width: 37vw;
-  }
-  .familyTitle {
-    gap: 0;
-  }
-  .explorer header {
-    padding-inline: 9px;
-  }
   .intro {
     margin-top: 3vh;
   }
 }
 @media (pointer: coarse) {
-  .topActions button {
-    min-height: 42px;
-    min-width: 40px;
-  }
   .toolbar button {
     min-height: 42px;
   }
@@ -1282,16 +1166,6 @@ button[aria-pressed="true"] {
   width: min(500px, 94%);
   margin: 3vh auto 26vh;
 }
-@media (max-width: 980px) {
-  .topActions span {
-    display: none;
-  }
-  .topActions button,
-  .topActions .soft {
-    padding: 0 7px !important;
-    min-width: 34px;
-  }
-}
 
 /* A common ink line connects branches and dated entries. */
 :root {
@@ -1313,29 +1187,8 @@ button[aria-pressed="true"] {
     600 16px "Noto Sans Hebrew Variable",
     sans-serif;
 }
-.topActions {
-  gap: 4px;
-}
-.topActions .soft {
-  margin-inline-start: 4px;
-}
-.topActions .language {
-  margin-inline-end: 8px;
-}
 header .brand {
   direction: ltr;
-}
-.familyTitle {
-  overflow: hidden;
-}
-.topActions {
-  flex-shrink: 0;
-}
-.topActions button {
-  flex: none;
-}
-.explorer nav button {
-  padding-inline: 12px;
 }
 button:enabled:hover,
 a:hover,
@@ -1610,10 +1463,6 @@ body:lang(he) {
 :lang(he) .biography:dir(rtl) {
   line-height: 1.6;
 }
-
-[dir="rtl"] .familyTitle strong:dir(ltr) {
-  text-align: right;
-}
 [dir="rtl"]
   :is(
     .lucide-arrow-right,
@@ -1638,18 +1487,6 @@ body:lang(he) {
   direction: rtl;
   text-align: start;
 }
-
-@media (max-width: 1160px) {
-  .topActions .language {
-    margin-inline-end: 0;
-  }
-  .topActions .soft {
-    margin-inline-start: 0;
-  }
-  .explorer nav {
-    gap: 0;
-  }
-}
 @media (max-width: 740px) {
   .treeLegend {
     top: 16px;
@@ -1662,15 +1499,6 @@ body:lang(he) {
   .tree .reset {
     inset-inline-start: 12px;
     max-width: 52%;
-  }
-  .explorer .topActions {
-    gap: 0;
-  }
-  .explorer nav button {
-    padding-inline: 2px;
-  }
-  .familyTitle strong {
-    font-size: 1.25rem;
   }
   .detail-person .content {
     padding: 24px 20px 48px;
@@ -1749,20 +1577,6 @@ body:lang(he) {
 
 [dir="rtl"] .tree .compactAncestor .person small {
   font-family: "Inter Variable", "Noto Sans Hebrew Variable", sans-serif;
-}
-@media (max-width: 740px) {
-  .familyTitle strong {
-    max-width: none;
-  }
-  .familyTitle a {
-    flex-shrink: 0;
-  }
-  .familyTitle {
-    gap: 6px;
-  }
-  .topActions .language {
-    font-size: 14px;
-  }
 }
 
 .treeMode {

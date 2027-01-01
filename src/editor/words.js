@@ -32,6 +32,7 @@ Add relative|הוספת קרוב משפחה
 Undo|ביטול השינוי
 Print|הדפסה
 How to add|הדרכה
+Help|עזרה
 Private|פרטי
 Offline copy|עותק מקומי
 Saves to your archive|נשמר בארכיון שלך

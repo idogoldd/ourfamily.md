@@ -4,6 +4,7 @@ import type { Translations } from "../src/translate";
 import type { Graph } from "../src/graph";
 import { isHebrew } from "./language";
 import { Icon } from "./icons";
+import { sprigUrl } from "../src/sprig";
 
 export type Wording = Record<string, { source: string; text: string }>;
 const kin = (globalThis as any).FamilyKinship;
@@ -135,7 +136,7 @@ export function Header({
     <div className="archive-head" role="banner">
       <div className="archive-brand">
         <a href="/edit" aria-label={label("Tree")}>
-          <img src={window.sessionAtlas!.sprig} alt="" />
+          <img src={sprigUrl} alt="" />
         </a>
         <div>
           <div className="archive-kicker">{label("Family tree")}</div>
@@ -229,7 +230,7 @@ export function Footer({ count }: { count: number }) {
         </span>
       </div>
       <div>
-        <a href="/edit#help">{label("How to add")}</a>
+        <a href="/edit#help">{label("Help")}</a>
         <button onClick={() => window.print()}>
           <Icon name="print" />
           {label("Print")}

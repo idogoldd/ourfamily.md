@@ -16,7 +16,6 @@ declare global {
         field: string | undefined,
         refresh: () => void,
       ) => void;
-      sprig: string;
       data: Parameters<typeof Explorer>[0]["data"];
       fragment: () => string;
       navigate: (route: string) => void;
