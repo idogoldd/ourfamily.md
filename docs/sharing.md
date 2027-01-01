@@ -1,5 +1,16 @@
 # Sharing a family
 
+## Choose a way to share
+
+| What you want to do | Where to start | Where changes go |
+| --- | --- | --- |
+| Send a file for offline reading or editing | [Review and download a branch](editor.md#share-a-branch) and include the [instructions for relatives](relatives.md) | Review returned changes in the owner HTML and download an updated copy |
+| Publish selected records for viewing | [Choose the records](#choose-the-records) and build a site or edition | Rebuild from the archive after edits |
+| Receive suggestions on a hosted site | [Review contributions](#review-contributions) | Accept a suggestion as a private note in the archive |
+| Research together using the source files | [Private collaboration](#private-collaboration) | Review and merge changes in the private archive repository |
+
+Website publication flags do not filter the private editor. The editor’s `--media` option embeds supported local pictures in a working file. Use **Cut the tree** to review what a recipient gets. Keep owner files, returned changes and family archives out of the public software repository.
+
 ## Private collaboration
 
 The software checkout and family history should have separate Git histories. After reviewing every file you intend to share, you can create a private remote with the GitHub CLI. Replace YOUR_HANDLE first.
@@ -25,7 +36,7 @@ Start locally with `npm start -- family`. That preview shows everything in the d
 
 Run `npm run validate -- family` to check counts, hidden dependencies and lost citations. A relationship needs both people. Events need all participants, account owners and places. Notes and files need all listed people, and files need their linked events. We omit private citations, hidden original links and unpublished organization connections. Unlinked records still need explicit approval. Published living people generate a reminder. No life status unlocks or blocks publication.
 
-**Upgrading** · Older archives still open locally. Missing flags, a death date, the old `shareMedia` list and the former `--media` switch grant no permission. Legacy `private: true` overrides approval until reviewed and removed. Recreate the selection on a copy and compare it with the last approved version, including wording, before switching. A new server cannot host an old edition with no explicit approvals. Keep the existing host running during review.
+**Upgrading** · Older archives still open locally. Missing flags, a death date, the old `shareMedia` list and the former publication switch `--media` grant no permission to publish. Legacy `private: true` overrides approval until reviewed and removed. Recreate the selection on a copy and compare it with the last approved version, including wording, before switching. A new server cannot host an old edition with no explicit approvals. Keep the existing host running during review.
 
 ## Static website
 
